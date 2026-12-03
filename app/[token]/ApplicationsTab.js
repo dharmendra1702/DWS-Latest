@@ -116,7 +116,13 @@ function ApkField({ value, onChange, label }) {
   const [note, setNote] = useState("");
   const pick = async (files) => {
     const file = files[0];
-    setBusy(true); setErr(""); setNote("");
+    setErr(""); setNote("");
+    if (!/\.apk$/i.test(file.name)) { setErr("Please choose a file that ends in .apk."); return; }
+    if (file.size > 50 * 1024 * 1024) {
+      setErr(`That file is ${(file.size / 1048576).toFixed(0)} MB, over the 50 MB upload limit. Host it elsewhere (for example a GitHub release) and paste the link above.`);
+      return;
+    }
+    setBusy(true);
     const r = await uploadApk(file, label);
     setBusy(false);
     if (r.error) { setErr(r.error); return; }
@@ -129,7 +135,7 @@ function ApkField({ value, onChange, label }) {
       <div className="flex gap-2">
         <input id="app-apk" type="url" className="admin-input" maxLength={1000} placeholder="Upload an .apk, or paste a download link"
                value={value} onChange={(e) => { setNote(""); onChange(e.target.value); }} />
-        <UploadButton onFiles={pick} busy={busy} accept=".apk,application/vnd.android.package-archive">Upload APK</UploadButton>
+        <UploadButton onFiles={pick} busy={busy} accept="*/*">Upload APK</UploadButton>
       </div>
       <p className="mt-1.5 text-xs text-mute">
         Upload up to 50 MB here. For a bigger file, host it elsewhere (for example a GitHub release) and paste the link.
