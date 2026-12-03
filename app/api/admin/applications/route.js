@@ -51,6 +51,7 @@ function build(body, partial) {
   if (has("screenshots")) out.screenshots = cleanScreenshots(body.screenshots);
   if (has("tags")) out.tags = clipOrNull(body.tags, 300);
   for (const [key, label] of [
+    ["apk_url", "APK link"],
     ["play_store_url", "Google Play link"],
     ["app_store_url", "App Store link"],
     ["website_url", "Website link"],

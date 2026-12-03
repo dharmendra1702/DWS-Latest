@@ -122,6 +122,7 @@ CREATE TABLE IF NOT EXISTS applications (
   icon_url       TEXT,
   screenshots    TEXT[] DEFAULT '{}',
   tags           TEXT,                 -- comma separated
+  apk_url        TEXT,                 -- direct APK download
   play_store_url TEXT,
   app_store_url  TEXT,
   website_url    TEXT,
@@ -129,6 +130,7 @@ CREATE TABLE IF NOT EXISTS applications (
   active         BOOLEAN DEFAULT true,
   created_at     TIMESTAMPTZ DEFAULT NOW()
 );
+ALTER TABLE applications ADD COLUMN IF NOT EXISTS apk_url TEXT;  -- for tables created before APK upload
 ALTER TABLE applications ENABLE ROW LEVEL SECURITY;
 
 

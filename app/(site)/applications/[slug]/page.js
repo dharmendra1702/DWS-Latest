@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Download } from "lucide-react";
 import { getApplications, getApplicationBySlug } from "@/lib/data";
 import { pageMeta, breadcrumbLd } from "@/lib/seo";
 import JsonLd from "../../../components/JsonLd";
@@ -35,7 +35,13 @@ export default async function ApplicationPage({ params }) {
   const more = all.filter((x) => x.slug !== a.slug).slice(0, 3);
   const paragraphs = a.description ? a.description.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean) : [];
   const landscape = a.platform === "Web" || a.platform === "Desktop";
-  const hasLinks = a.playUrl || a.iosUrl || a.webUrl;
+  const hasLinks = a.apkUrl || a.playUrl || a.iosUrl || a.webUrl;
+  // Files hosted on Supabase Storage honour ?download=<name>; other hosts just ignore it.
+  const apkHref = a.apkUrl
+    ? (/supabase\.co\/storage\//.test(a.apkUrl) && !a.apkUrl.includes("?")
+        ? `${a.apkUrl}?download=${encodeURIComponent(a.slug)}.apk`
+        : a.apkUrl)
+    : "";
 
   return (
     <>
@@ -47,7 +53,13 @@ export default async function ApplicationPage({ params }) {
         crumbs={[{ label: "Applications", href: "/applications" }, { label: a.name }]}
       >
         {hasLinks && (
+          <div>
           <div className="flex flex-wrap gap-3">
+            {a.apkUrl && (
+              <a href={apkHref} rel="noopener" className="btn btn-primary btn-lg">
+                Download APK <Download size={17} aria-hidden="true" />
+              </a>
+            )}
             {a.playUrl && (
               <a href={a.playUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary btn-lg">
                 Get it on Google Play <ArrowUpRight size={17} aria-hidden="true" />
@@ -63,6 +75,12 @@ export default async function ApplicationPage({ params }) {
                 {landscape ? "Open the app" : "Visit website"} <ArrowUpRight size={17} aria-hidden="true" />
               </a>
             )}
+          </div>
+          {a.apkUrl && (
+            <p className="mt-4 max-w-xl text-sm text-mute">
+              Android install file. After downloading, open it and allow installs from this source if your phone asks.
+            </p>
+          )}
           </div>
         )}
       </PageHero>
