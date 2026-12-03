@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
 import { Plus, Pencil, Trash2, Smartphone, Upload, X, ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
+import { createClient } from "@supabase/supabase-js";
 import {
   adminFetch, api, LoadingState, EmptyState, ErrorState, Modal, ModalHeader, Switch, FOCUS,
 } from "./ui";
@@ -14,7 +15,7 @@ const EMPTY = {
   name: "", slug: "", tagline: "", description: "",
   platform: APP_PLATFORMS[0], status: APP_STATUSES[0],
   icon_url: "", screenshots: [],
-  play_store_url: "", app_store_url: "", website_url: "",
+  apk_url: "", play_store_url: "", app_store_url: "", website_url: "",
   tags: "", display_order: 0, active: true,
 };
 
@@ -67,13 +68,13 @@ async function uploadImage(file, maxW) {
   }
 }
 
-function UploadButton({ onFiles, busy, multiple = false, children }) {
+function UploadButton({ onFiles, busy, multiple = false, accept = "image/png,image/jpeg,image/webp,image/gif", children }) {
   return (
     <label className={`btn btn-ghost btn-sm inline-flex shrink-0 cursor-pointer items-center gap-1.5 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink ${busy ? "pointer-events-none opacity-60" : ""}`}>
       {busy ? <><span className="spinner" /> Uploading…</> : <><Upload size={13} aria-hidden="true" /> {children}</>}
       <input
         type="file"
-        accept="image/png,image/jpeg,image/webp,image/gif"
+        accept={accept}
         multiple={multiple}
         disabled={busy}
         className="sr-only"
@@ -84,6 +85,63 @@ function UploadButton({ onFiles, busy, multiple = false, children }) {
         }}
       />
     </label>
+  );
+}
+
+/* APKs are too big for the site's own server, so the browser sends them straight to
+   Supabase Storage using a one-time upload link that the server hands out. */
+async function uploadApk(file, label) {
+  const r = await api("/api/admin/applications/apk-upload", {
+    method: "POST",
+    body: { filename: file.name, size: file.size, label },
+  });
+  if (!r.ok) return { error: r.error };
+  try {
+    const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { error } = await sb.storage
+      .from(r.data.bucket)
+      .uploadToSignedUrl(r.data.path, r.data.token, file, { contentType: "application/vnd.android.package-archive" });
+    if (error) return { error: error.message || "Upload failed." };
+    return { url: r.data.publicUrl };
+  } catch {
+    return { error: "Upload failed. Check your connection and try again." };
+  }
+}
+
+function ApkField({ value, onChange, label }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [note, setNote] = useState("");
+  const pick = async (files) => {
+    const file = files[0];
+    setBusy(true); setErr(""); setNote("");
+    const r = await uploadApk(file, label);
+    setBusy(false);
+    if (r.error) { setErr(r.error); return; }
+    onChange(r.url);
+    setNote(`Uploaded ${file.name} (${(file.size / 1048576).toFixed(1)} MB). Save the app to publish it.`);
+  };
+  return (
+    <div>
+      <label htmlFor="app-apk" className="field-label">Android APK (direct download)</label>
+      <div className="flex gap-2">
+        <input id="app-apk" type="url" className="admin-input" maxLength={1000} placeholder="Upload an .apk, or paste a download link"
+               value={value} onChange={(e) => { setNote(""); onChange(e.target.value); }} />
+        <UploadButton onFiles={pick} busy={busy} accept=".apk,application/vnd.android.package-archive">Upload APK</UploadButton>
+      </div>
+      <p className="mt-1.5 text-xs text-mute">
+        Upload up to 50 MB here. For a bigger file, host it elsewhere (for example a GitHub release) and paste the link.
+        {busy && " Uploading… keep this window open."}
+      </p>
+      {note && <p className="mt-1.5 text-xs text-ok" role="status">{note}</p>}
+      {err && <p className="mt-1.5 text-xs text-bad" role="alert">{err}</p>}
+      {value && (
+        <button type="button" onClick={() => { setNote(""); onChange(""); }}
+                className={`mt-1.5 text-xs text-bad underline ${FOCUS}`}>Remove APK link</button>
+      )}
+    </div>
   );
 }
 
@@ -205,7 +263,7 @@ export default function ApplicationsTab() {
       name: a.name || "", slug: a.slug || "", tagline: a.tagline || "", description: a.description || "",
       platform: a.platform || APP_PLATFORMS[0], status: a.status || APP_STATUSES[0],
       icon_url: a.icon_url || "", screenshots: Array.isArray(a.screenshots) ? a.screenshots : [],
-      play_store_url: a.play_store_url || "", app_store_url: a.app_store_url || "", website_url: a.website_url || "",
+      apk_url: a.apk_url || "", play_store_url: a.play_store_url || "", app_store_url: a.app_store_url || "", website_url: a.website_url || "",
       tags: a.tags || "", display_order: a.display_order ?? 0, active: a.active !== false,
     });
     setSaveErr(""); setEditing(a);
@@ -297,6 +355,7 @@ export default function ApplicationsTab() {
             <IconField value={form.icon_url} onChange={(v) => set("icon_url", v)} />
             <ScreenshotsField value={form.screenshots} onChange={(v) => set("screenshots", v)} />
 
+            <ApkField value={form.apk_url} onChange={(v) => set("apk_url", v)} label={form.slug.trim() || form.name.trim()} />
             <div>
               <label htmlFor="app-play" className="field-label">Google Play link</label>
               <input id="app-play" type="url" className="admin-input" maxLength={1000} placeholder="https://play.google.com/store/apps/details?id=…"
