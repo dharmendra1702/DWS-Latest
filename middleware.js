@@ -44,6 +44,7 @@ export const config = {
     "/api/admin/messages/:path*",
     "/api/admin/brands/:path*",
     "/api/admin/packages/:path*",
+    "/api/admin/applications/:path*",
     "/api/admin/testimonials/:path*",
     "/api/admin/onboarding/:path*",
     "/api/admin/docs/:path*",

@@ -110,6 +110,28 @@ CREATE TABLE IF NOT EXISTS doc_projects (
 ALTER TABLE doc_projects ENABLE ROW LEVEL SECURITY;
 
 
+-- ---- APPLICATIONS: apps you have built (public /applications page) ----
+CREATE TABLE IF NOT EXISTS applications (
+  id             UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  name           TEXT NOT NULL,
+  slug           TEXT UNIQUE NOT NULL,
+  tagline        TEXT,
+  description    TEXT,
+  platform       TEXT DEFAULT 'Android',
+  status         TEXT DEFAULT 'Live',
+  icon_url       TEXT,
+  screenshots    TEXT[] DEFAULT '{}',
+  tags           TEXT,                 -- comma separated
+  play_store_url TEXT,
+  app_store_url  TEXT,
+  website_url    TEXT,
+  display_order  INTEGER DEFAULT 0,
+  active         BOOLEAN DEFAULT true,
+  created_at     TIMESTAMPTZ DEFAULT NOW()
+);
+ALTER TABLE applications ENABLE ROW LEVEL SECURITY;
+
+
 -- Allow the server (service_role) to use every table. Newer Supabase projects
 -- no longer grant this automatically, which causes "permission denied for table".
 GRANT USAGE ON SCHEMA public TO service_role;

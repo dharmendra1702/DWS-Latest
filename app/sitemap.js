@@ -1,6 +1,6 @@
 import { SITE, SERVICES } from "@/lib/content";
 import { getAllPosts } from "@/lib/blog";
-import { getWork } from "@/lib/data";
+import { getWork, getApplications } from "@/lib/data";
 
 export const revalidate = 3600;
 
@@ -14,6 +14,7 @@ export default async function sitemap() {
   });
 
   const work = (await getWork()).filter((w) => w.hasCase);
+  const apps = await getApplications();
 
   return [
     u("", 1, "weekly"),
@@ -21,6 +22,8 @@ export default async function sitemap() {
     ...SERVICES.map((s) => u(`/services/${s.slug}`, 0.8)),
     u("/work", 0.8, "weekly"),
     ...work.map((w) => u(`/work/${w.slug}`, 0.6)),
+    u("/applications", 0.7, "weekly"),
+    ...apps.map((a) => u(`/applications/${a.slug}`, 0.6)),
     u("/pricing", 0.8),
     u("/process", 0.6),
     u("/about", 0.6),

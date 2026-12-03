@@ -5,6 +5,7 @@ import NewsletterForm from "./NewsletterForm";
 
 const COMPANY = [
   { label: "Work", href: "/work" },
+  { label: "Applications", href: "/applications" },
   { label: "Pricing", href: "/pricing" },
   { label: "Process", href: "/process" },
   { label: "Blog", href: "/blog" },
