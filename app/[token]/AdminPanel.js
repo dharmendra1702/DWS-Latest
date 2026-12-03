@@ -3,12 +3,13 @@ import { useState, useEffect, useCallback } from "react";
 import {
   Receipt, Tag, Mail, BarChart3, LogOut, Plus, Pencil, Trash2, X,
   RefreshCw, Lock, ExternalLink, Inbox, Radio, Check, Reply,
-  Package, Quote, Link2, FileText,
+  Package, Quote, Link2, FileText, Smartphone,
 } from "lucide-react";
 import {
   adminFetch, api, LoadingState, EmptyState, ErrorState, Modal, ModalHeader, FOCUS,
 } from "./ui";
 import PackagesTab from "./PackagesTab";
+import ApplicationsTab from "./ApplicationsTab";
 import TestimonialsTab from "./TestimonialsTab";
 import BrandsTab from "./BrandsTab";
 import OnboardingTab from "./OnboardingTab";
@@ -779,6 +780,7 @@ export default function AdminPanel() {
   const TABS = [
     { id: "transactions", label: "Transactions", Icon: Receipt  },
     { id: "brands",       label: "Projects",     Icon: Tag      },
+    { id: "applications", label: "Applications", Icon: Smartphone },
     { id: "packages",     label: "Packages",     Icon: Package  },
     { id: "testimonials", label: "Testimonials", Icon: Quote    },
     { id: "messages",     label: "Messages",     Icon: Mail     },
@@ -831,6 +833,7 @@ export default function AdminPanel() {
 
         {tab === "transactions" && <TransactionsTab />}
         {tab === "brands"       && <BrandsTab />}
+        {tab === "applications" && <ApplicationsTab />}
         {tab === "packages"     && <PackagesTab />}
         {tab === "testimonials" && <TestimonialsTab />}
         {tab === "messages"     && <MessagesTab />}
