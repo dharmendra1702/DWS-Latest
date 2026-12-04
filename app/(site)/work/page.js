@@ -37,7 +37,7 @@ export default async function WorkPage() {
         <div className="container-x">
           <h2 className="sr-only">Projects</h2>
           <div className={`grid gap-6 md:grid-cols-2 ${cols}`}>
-            {withVisual.map((w, i) => <WorkCard key={w.id} w={w} motion="page" index={i} priority={i < 3} />)}
+            {withVisual.map((w, i) => <WorkCard key={w.id} w={w} motion="page" index={i} priority={i === 0} />)}
           </div>
 
           {logoOnly.length > 0 && (

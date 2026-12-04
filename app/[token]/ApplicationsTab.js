@@ -41,7 +41,7 @@ async function prepareImage(file, maxW) {
       src = draw(src, nw, nh); cw = nw; ch = nh;
     }
     const out = draw(src, targetW, targetH);
-    const blob = await new Promise((res) => out.toBlob(res, "image/webp", 0.92));
+    const blob = await new Promise((res) => out.toBlob(res, "image/webp", 0.84));
     if (!blob || blob.type !== "image/webp") return file;
     if (blob.size >= file.size && bmp.width <= maxW) return file;
     const base = (file.name.replace(/\.[^.]+$/, "") || "image").slice(0, 40);
@@ -156,7 +156,7 @@ function IconField({ value, onChange }) {
   const [err, setErr] = useState("");
   const pick = async (files) => {
     setBusy(true); setErr("");
-    const r = await uploadImage(files[0], 512);
+    const r = await uploadImage(files[0], 384);
     setBusy(false);
     if (r.error) setErr(r.error); else onChange(r.url);
   };
@@ -168,7 +168,7 @@ function IconField({ value, onChange }) {
                value={value} onChange={(e) => onChange(e.target.value)} />
         <UploadButton onFiles={pick} busy={busy}>Upload</UploadButton>
       </div>
-      <p className="mt-1.5 text-xs text-mute">Square image works best (512 × 512).</p>
+      <p className="mt-1.5 text-xs text-mute">Square image works best. It is shrunk automatically.</p>
       {err && <p className="mt-1.5 text-xs text-bad" role="alert">{err}</p>}
       {value && (
         // eslint-disable-next-line @next/next/no-img-element
@@ -181,7 +181,7 @@ function IconField({ value, onChange }) {
 
 const MAX_SHOTS = 10;
 
-function ScreenshotsField({ value, onChange }) {
+function ScreenshotsField({ value, onChange, landscape = false }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
@@ -190,7 +190,7 @@ function ScreenshotsField({ value, onChange }) {
     const room = MAX_SHOTS - value.length;
     const urls = [];
     for (const f of files.slice(0, Math.max(0, room))) {
-      const r = await uploadImage(f, 1200);
+      const r = await uploadImage(f, landscape ? 1400 : 800); // phone shots show ~250px wide
       if (r.error) { setErr(r.error); break; }
       urls.push(r.url);
     }
@@ -359,7 +359,7 @@ export default function ApplicationsTab() {
             </div>
 
             <IconField value={form.icon_url} onChange={(v) => set("icon_url", v)} />
-            <ScreenshotsField value={form.screenshots} onChange={(v) => set("screenshots", v)} />
+            <ScreenshotsField value={form.screenshots} onChange={(v) => set("screenshots", v)} landscape={form.platform === "Web" || form.platform === "Desktop"} />
 
             <ApkField value={form.apk_url} onChange={(v) => set("apk_url", v)} label={form.slug.trim() || form.name.trim()} />
             <div>

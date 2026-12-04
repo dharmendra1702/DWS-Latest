@@ -96,7 +96,7 @@ function GalleryBlock({ b, name }) {
                       src={img.url}
                       alt={img.caption || `${name} screenshot ${i + 1}`}
                       fill
-                      quality={95}
+                      quality={80}
                       sizes={wide ? "(min-width:1200px) 1136px, 100vw" : "(min-width:1200px) 556px, (min-width:640px) 50vw, 100vw"}
                       className="object-cover object-top"
                     />

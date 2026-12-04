@@ -45,7 +45,7 @@ export default function Footer() {
         <div className="grid gap-10 lg:grid-cols-12 lg:gap-8">
           <div className="flex flex-col items-center text-center lg:col-span-4">
             <Link href="/" className="inline-block" aria-label="Dharma Web Services — home">
-              <Image src="/dws-footer-logo.png" alt="" width={711} height={480} sizes="300px" quality={95} className="h-auto w-[150px] sm:w-[190px]" />
+              <Image src="/dws-footer-logo.png" alt="" width={711} height={480} sizes="190px" quality={80} className="h-auto w-[150px] sm:w-[190px]" />
             </Link>
             <p className="mt-4 text-[0.7rem] font-semibold uppercase tracking-[0.26em] text-gold-light sm:text-[0.74rem]">
               Build <span aria-hidden="true">·</span> Innovate <span aria-hidden="true">·</span> Elevate

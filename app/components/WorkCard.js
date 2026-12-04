@@ -32,7 +32,7 @@ export default function WorkCard({ w, motion = "none", index = 0, priority = fal
             alt=""
             fill
             sizes={sizes}
-            quality={95}
+            quality={80}
             priority={priority}
             className="object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]"
           />

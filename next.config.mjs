@@ -10,7 +10,11 @@ const nextConfig = {
   poweredByHeader: false,
   compress: true,
   images: {
-    qualities: [75, 95],
+    // Fewer sizes and qualities means fewer variants to generate and cache, so each picture is
+    // far more likely to be ready the moment a visitor asks for it.
+    qualities: [75, 80],
+    deviceSizes: [640, 828, 1080, 1280, 1600],
+    imageSizes: [64, 128, 256, 384],
     contentDispositionType: "inline",
     formats: ["image/webp"],
     minimumCacheTTL: 60 * 60 * 24 * 30,
