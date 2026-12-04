@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowRight, ArrowUpRight, Download } from "lucide-react";
 import { getApplications, getApplicationBySlug } from "@/lib/data";
 import { pageMeta, breadcrumbLd } from "@/lib/seo";
+import { SITE } from "@/lib/content";
 import JsonLd from "../../../components/JsonLd";
 import PageHero from "../../../components/PageHero";
 import AppCard from "../../../components/AppCard";
@@ -35,6 +36,20 @@ export default async function ApplicationPage({ params }) {
   const more = all.filter((x) => x.slug !== a.slug).slice(0, 3);
   const paragraphs = a.description ? a.description.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean) : [];
   const landscape = a.platform === "Web" || a.platform === "Desktop";
+  const isMobile = /android|ios/i.test(a.platform);
+  const appLd = {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: a.name,
+    description: a.tagline || a.description.slice(0, 300) || undefined,
+    url: `${SITE.url}/applications/${a.slug}`,
+    image: a.icon || undefined,
+    applicationCategory: a.platform === "Web" ? "WebApplication" : isMobile ? "MobileApplication" : "DesktopApplication",
+    operatingSystem: /android/i.test(a.platform) && /ios/i.test(a.platform) ? "Android, iOS" : /android/i.test(a.platform) ? "Android" : /ios/i.test(a.platform) ? "iOS" : "Any",
+    downloadUrl: a.playUrl || a.iosUrl || a.apkUrl || undefined,
+    screenshot: a.screenshots.length ? a.screenshots.slice(0, 5) : undefined,
+    author: { "@type": "Organization", name: SITE.name, url: SITE.url },
+  };
   const hasLinks = a.apkUrl || a.playUrl || a.iosUrl || a.webUrl;
   // Files hosted on Supabase Storage honour ?download=<name>; other hosts just ignore it.
   const apkHref = a.apkUrl
@@ -45,6 +60,7 @@ export default async function ApplicationPage({ params }) {
 
   return (
     <>
+      <JsonLd data={appLd} />
       <JsonLd data={breadcrumbLd([{ name: "Home", path: "/" }, { name: "Applications", path: "/applications" }, { name: a.name, path: `/applications/${a.slug}` }])} />
       <PageHero
         eyebrow={a.platform || "Application"}
@@ -97,8 +113,8 @@ export default async function ApplicationPage({ params }) {
                         src={src}
                         alt={`${a.name} screenshot ${i + 1}`}
                         fill
-                        sizes={landscape ? "520px" : "250px"}
-                        priority={i < 2}
+                        sizes={landscape ? "(min-width:640px) 520px, 86vw" : "(min-width:640px) 250px, 220px"}
+                        quality={80}
                         className="object-contain"
                       />
                     </div>
@@ -117,6 +133,11 @@ export default async function ApplicationPage({ params }) {
             </div>
             <aside className="lg:sticky lg:top-28 lg:col-span-4 lg:self-start">
               <div className="card p-7 text-sm">
+                {a.icon && (
+                  <div className="relative mb-6 h-16 w-16 overflow-hidden rounded-[16px] border border-line bg-sand">
+                    <Image src={a.icon} alt="" fill sizes="64px" className="object-cover" />
+                  </div>
+                )}
                 <dl className="space-y-5">
                   {a.platform && (<div><dt className="font-semibold text-ink">Platform</dt><dd className="mt-1 text-ink-2">{a.platform}</dd></div>)}
                   <div><dt className="font-semibold text-ink">Status</dt><dd className="mt-1 text-ink-2">{a.status}</dd></div>

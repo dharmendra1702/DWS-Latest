@@ -53,7 +53,7 @@ async function prepareImage(file, maxW) {
       src = draw(src, nw, nh); cw = nw; ch = nh;
     }
     const out = draw(src, targetW, targetH);
-    const blob = await new Promise((res) => out.toBlob(res, "image/webp", 0.92));
+    const blob = await new Promise((res) => out.toBlob(res, "image/webp", 0.84));
     if (!blob || blob.type !== "image/webp") return file;
     if (blob.size >= file.size && bmp.width <= maxW) return file;
     const base = (file.name.replace(/\.[^.]+$/, "") || "image").slice(0, 40);
@@ -466,7 +466,7 @@ export default function BrandsTab() {
                          onChange={(e) => setF({ website_url: e.target.value })} />
                 </div>
               </div>
-              <ImageField id="brand-logo_url" label="Logo" value={form.logo_url} maxW={800} previewClass="h-10"
+              <ImageField id="brand-logo_url" label="Logo" value={form.logo_url} maxW={480} previewClass="h-10"
                           hint="Used in the “Trusted by” strip and as the card picture when there is no screenshot."
                           onChange={(v) => setF({ logo_url: v })} />
               <Switch checked={form.active} onChange={(v) => setF({ active: v })} label="Live on the site" />
@@ -490,7 +490,7 @@ export default function BrandsTab() {
             <fieldset className="panel space-y-3 p-4">
               <legend className="eyebrow px-1">Card and page introduction</legend>
               <p className="text-xs text-mute">A project gets its own page once it has a summary or any page section. Empty fields use the built-in text shown in grey.</p>
-              <ImageField id="brand-image_url" label="Cover screenshot" value={form.image_url} maxW={1800}
+              <ImageField id="brand-image_url" label="Cover screenshot" value={form.image_url} maxW={1400}
                           placeholder={d.image ? `Built-in image in use: ${d.image}` : "Paste an image link, or upload"}
                           hint="Any size works: it is shrunk to a sharp WebP (1800px wide) when you upload."
                           onChange={(v) => setF({ image_url: v })} />

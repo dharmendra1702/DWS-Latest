@@ -2,7 +2,7 @@ import { getApplications } from "@/lib/data";
 import { pageMeta, breadcrumbLd } from "@/lib/seo";
 import JsonLd from "../../components/JsonLd";
 import PageHero from "../../components/PageHero";
-import AppCard from "../../components/AppCard";
+import AppRow from "../../components/AppRow";
 import CtaBand from "../../components/CtaBand";
 
 export const revalidate = 300;
@@ -16,7 +16,6 @@ export const metadata = pageMeta({
 
 export default async function ApplicationsPage() {
   const apps = await getApplications();
-  const cols = apps.length % 3 === 0 ? "lg:grid-cols-3" : "lg:grid-cols-2";
 
   return (
     <>
@@ -32,9 +31,9 @@ export default async function ApplicationsPage() {
         <div className="container-x">
           <h2 className="sr-only">Applications</h2>
           {apps.length > 0 ? (
-            <div className={`grid gap-6 md:grid-cols-2 ${cols}`}>
-              {apps.map((a, i) => <AppCard key={a.id} a={a} priority={i < 3} />)}
-            </div>
+            <ul className="mx-auto flex max-w-6xl flex-col gap-8">
+              {apps.map((a) => <li key={a.id}><AppRow a={a} /></li>)}
+            </ul>
           ) : (
             <div className="card mx-auto max-w-xl p-10 text-center">
               <p className="font-display text-2xl text-ink">Applications are on the way.</p>
