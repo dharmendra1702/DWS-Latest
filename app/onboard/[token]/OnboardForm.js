@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { useState } from "react";
 import { CheckCircle2, ShieldAlert } from "lucide-react";
 import {
@@ -156,7 +157,7 @@ export default function OnboardForm({ token, clientName, packageName }) {
     <main className="min-h-screen bg-bg text-ink px-4 py-10 sm:py-14">
       <div className="max-w-2xl mx-auto">
         <header className="mb-8 text-center">
-          <img src="/dws-mark.png" alt="Dharma Web Services" className="h-10 w-auto object-contain mx-auto mb-5" />
+          <Image width={40} height={40} src="/dws-mark.png" alt="Dharma Web Services" className="h-10 w-auto object-contain mx-auto mb-5" />
           <h1 className="font-display text-4xl sm:text-5xl font-normal text-ink">Project onboarding</h1>
           <p className="text-sm mt-3 text-mute">
             Hi {clientName}! {packageName ? `Package: ${packageName}. ` : ""}A few quick questions help us build exactly what you need. It takes about 5 minutes.

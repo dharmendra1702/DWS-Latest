@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, Check } from "lucide-react";
 import { SERVICES, SITE } from "@/lib/content";
-import { getPackages } from "@/lib/data";
+import { getAllPosts, getPost } from "@/lib/blog";
+import { getPackages, getWork } from "@/lib/data";
 import { pageMeta, breadcrumbLd } from "@/lib/seo";
 import JsonLd from "../../../components/JsonLd";
 import PageHero from "../../../components/PageHero";
@@ -21,8 +22,9 @@ export async function generateMetadata({ params }) {
   const s = SERVICES.find((x) => x.slug === slug);
   if (!s) return {};
   return pageMeta({
-    title: `${s.title} in Bangalore`,
-    description: `${s.tagline} ${s.short}`.slice(0, 158),
+    title: `${s.heading} in Bangalore | DWS`,
+    absoluteTitle: true,
+    description: s.description,
     path: `/services/${s.slug}`,
   });
 }
@@ -31,9 +33,17 @@ export default async function ServicePage({ params }) {
   const { slug } = await params;
   const s = SERVICES.find((x) => x.slug === slug);
   if (!s) notFound();
-  const plans = await getPackages();
+  const [plans, projects] = await Promise.all([
+    s.slug === "seo-and-maintenance" ? [] : getPackages(),
+    s.planning.projects.length ? getWork() : [],
+  ]);
+  const business = plans.find((p) => p.startingAt);
+  const from = s.slug === "business-websites" && plans.length
+    ? Math.min(...plans.map((p) => p.price)) : business?.price;
+  const examples = projects.filter((w) => w.showCard && w.hasCase && s.planning.projects.includes(w.slug));
+  const guide = getPost(s.planning.guide);
+  const extraGuide = getAllPosts().find((post) => post.service === s.slug);
   const others = SERVICES.filter((x) => x.slug !== s.slug);
-  const showPrices = s.slug !== "seo-and-maintenance";
 
   return (
     <>
@@ -42,9 +52,11 @@ export default async function ServicePage({ params }) {
         data={{
           "@context": "https://schema.org",
           "@type": "Service",
-          name: s.title,
+          name: s.heading,
+          serviceType: s.heading,
+          url: `${SITE.url}/services/${s.slug}`,
           description: s.intro,
-          provider: { "@type": "ProfessionalService", name: SITE.name, url: SITE.url },
+          provider: { "@type": "ProfessionalService", "@id": `${SITE.url}/#organization`, name: SITE.name, url: SITE.url },
           areaServed: ["IN", "GB", "AE", "US"],
         }}
       />
@@ -57,8 +69,8 @@ export default async function ServicePage({ params }) {
       />
 
       <PageHero
-        eyebrow="Service"
-        title={s.title}
+        eyebrow={SITE.city}
+        title={s.heading}
         intro={s.intro}
         crumbs={[{ label: "Services", href: "/services" }, { label: s.title }]}
       >
@@ -86,13 +98,33 @@ export default async function ServicePage({ params }) {
         </div>
       </section>
 
-      {showPrices && plans.length > 0 && (
+      <section className="section-tight border-t border-line" aria-labelledby="planning-h">
+        <div className="container-x grid gap-8 lg:grid-cols-12">
+          <h2 id="planning-h" className="display-md lg:col-span-5">{s.planning.question}</h2>
+          <div className="space-y-5 lg:col-span-7">
+            {s.planning.steps.map((text) => <p key={text}>{text}</p>)}
+            <ul className="space-y-3 font-medium text-ink">
+              {examples.map((w) => (
+                <li key={w.slug}>
+                  <Link className="link-underline" href={`/work/${w.slug}`}>View the {w.name} case study</Link>
+                </li>
+              ))}
+              {extraGuide && <li><Link className="link-underline" href={`/blog/${extraGuide.slug}`}>{extraGuide.title}</Link></li>}
+              {guide && <li><Link className="link-underline" href={`/blog/${guide.slug}`}>{guide.title}</Link></li>}
+              {from == null && <li><Link className="link-underline" href="/pricing">Compare website packages</Link></li>}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {from != null && (
         <section className="section-tight border-y border-line bg-sand" aria-labelledby="from-h">
           <div className="container-x flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
             <div>
               <p className="eyebrow">Pricing</p>
               <h2 id="from-h" className="display-md mt-3">
-                Packages start at <em>₹{Math.min(...plans.map((p) => p.price)).toLocaleString("en-IN")}</em>
+                {s.slug === "business-websites" ? "Website packages start at" : "Business package starts at"}{" "}
+                <em>₹{from.toLocaleString("en-IN")}</em>
               </h2>
               <p className="mt-2 text-ink-2">One-time payment, no subscriptions. Final price depends on scope.</p>
             </div>

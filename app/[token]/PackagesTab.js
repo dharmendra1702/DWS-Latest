@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
+import { BUSINESS_MINIMUM, packageTerms } from "@/lib/pricing";
 import { Plus, Pencil, Trash2, Star, Package } from "lucide-react";
 import { api, FOCUS, LoadingState, EmptyState, ErrorState, Modal, ModalHeader, Switch, fmtINR } from "./ui";
 
@@ -50,7 +51,7 @@ export default function PackagesTab() {
       original_price: form.original_price === "" ? null : Number(form.original_price),
       display_order: Number(form.display_order) || 0,
       features: form.features.split("\n").map(s => s.trim()).filter(Boolean),
-      service_label: form.service_label.trim() || `${form.name.trim()} Package — ₹${fmtINR(form.price)}`,
+      service_label: form.service_label.trim(),
     };
     const isNew = editing === "new";
     const r = await api("/api/admin/packages", { method: isNew ? "POST" : "PATCH", body: isNew ? body : { ...body, id: editing.id } });
@@ -108,6 +109,9 @@ export default function PackagesTab() {
               </div>
             </div>
             <div>
+              {packageTerms(form).startingAt && (
+                <p className="mb-3 text-sm text-ink-2">Business is advertised from ₹{fmtINR(packageTerms(form).price)}. The public minimum is ₹{fmtINR(BUSINESS_MINIMUM)}. The price field shows the stored amount.</p>
+              )}
               <label htmlFor="pkg-badge" className="field-label">Badge</label>
               <input id="pkg-badge" className="admin-input" maxLength={60} placeholder="e.g. Most popular" value={form.badge}
                      onChange={e => setForm({ ...form, badge: e.target.value })} />
@@ -137,10 +141,10 @@ export default function PackagesTab() {
             <div>
               <label htmlFor="pkg-label" className="field-label">Service label (shown in the contact form dropdown)</label>
               <input id="pkg-label" className="admin-input" maxLength={120}
-                     placeholder={`${form.name.trim() || "Name"} Package — ₹${fmtINR(form.price)}`}
+                     placeholder={packageTerms({ ...form, service_label: "" }).service}
                      value={form.service_label}
                      onChange={e => setForm({ ...form, service_label: e.target.value })} />
-              <p className="text-xs text-mute mt-1">Leave empty to use the suggestion shown.</p>
+              <p className="text-xs text-mute mt-1">Leave empty for automatic pricing. Public label: {packageTerms(form).service}</p>
             </div>
             <div className="flex flex-wrap gap-x-8 gap-y-3 pt-1">
               <Switch label="Most popular" checked={form.popular} onChange={v => setForm({ ...form, popular: v })} />
@@ -183,8 +187,8 @@ export default function PackagesTab() {
                 </button>
               </div>
               <p className="text-ink font-semibold text-xl">
-                ₹{fmtINR(p.price)}
-                {p.original_price ? <span className="ml-2 text-sm font-normal text-mute line-through">₹{fmtINR(p.original_price)}</span> : null}
+                {packageTerms(p).startingAt && "From "}₹{fmtINR(packageTerms(p).price)}
+                {Number(p.original_price) > packageTerms(p).price ? <span className="ml-2 text-sm font-normal text-mute line-through">₹{fmtINR(p.original_price)}</span> : null}
               </p>
               {p.description && <p className="text-xs text-mute mt-2 line-clamp-2">{p.description}</p>}
               <p className="text-xs text-mute mt-2 mb-4">{(p.features || []).length} features</p>

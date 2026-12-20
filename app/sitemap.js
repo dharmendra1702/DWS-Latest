@@ -5,16 +5,14 @@ import { getWork, getApplications } from "@/lib/data";
 export const revalidate = 3600;
 
 export default async function sitemap() {
-  const now = new Date();
-  const u = (path, priority, changeFrequency = "monthly", lastModified = now) => ({
+  const u = (path, priority, changeFrequency = "monthly", lastModified) => ({
     url: `${SITE.url}${path}`,
-    lastModified,
-    changeFrequency,
     priority,
+    changeFrequency,
+    ...(lastModified && { lastModified }),
   });
-
-  const work = (await getWork()).filter((w) => w.hasCase);
-  const apps = await getApplications();
+  const [projects, apps] = await Promise.all([getWork(), getApplications()]);
+  const work = projects.filter((w) => w.hasCase);
 
   return [
     u("", 1, "weekly"),

@@ -2,6 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, ArrowUpRight, Download } from "lucide-react";
+import AppGallery from "../../../components/AppGallery";
+import { productInfo } from "@/lib/products";
+import { publishedRelease } from "@/lib/release-storage";
+import { apkDetails } from "@/lib/apk";
 import { getApplications, getApplicationBySlug } from "@/lib/data";
 import { pageMeta, breadcrumbLd } from "@/lib/seo";
 import { SITE } from "@/lib/content";
@@ -21,9 +25,10 @@ export async function generateMetadata({ params }) {
   const a = await getApplicationBySlug(slug);
   if (!a) return { title: "Application not found", robots: { index: false, follow: false } };
   return pageMeta({
-    title: `${a.name} — ${a.platform || "App"}`,
+    title: `${a.name} — ${productInfo(a)?.purpose || a.platform || "App"}`,
     description: (a.tagline || a.description || `${a.name}, an application built by Dharma Web Services.`).slice(0, 158),
     path: `/applications/${a.slug}`,
+    images: a.icon ? [{ url: a.icon, alt: `${a.name} icon` }] : undefined,
   });
 }
 
@@ -32,11 +37,14 @@ export default async function ApplicationPage({ params }) {
   const [a, all] = await Promise.all([getApplicationBySlug(slug), getApplications()]);
   if (!a) notFound();
 
+  const product = productInfo(a);
+  const details = await publishedRelease(a.id);
+  const latest = details?.versions[0];
   const more = all.filter((x) => x.slug !== a.slug).slice(0, 3);
   const paragraphs = a.description ? a.description.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean) : [];
   const landscape = a.platform === "Web" || a.platform === "Desktop";
-  const isMobile = /android|ios/i.test(a.platform);
 
+  const apk = apkDetails(a.apkUrl, process.env.NEXT_PUBLIC_SUPABASE_URL);
   const appLd = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
@@ -44,8 +52,11 @@ export default async function ApplicationPage({ params }) {
     description: a.tagline || a.description.slice(0, 300) || undefined,
     url: `${SITE.url}/applications/${a.slug}`,
     image: a.icon || undefined,
-    applicationCategory: a.platform === "Web" ? "WebApplication" : isMobile ? "MobileApplication" : "DesktopApplication",
+    applicationCategory: product?.category,
     operatingSystem: /android/i.test(a.platform) && /ios/i.test(a.platform) ? "Android, iOS" : /android/i.test(a.platform) ? "Android" : /ios/i.test(a.platform) ? "iOS" : "Any",
+    softwareVersion: latest?.version,
+    releaseNotes: latest?.notes || undefined,
+    fileSize: apk?.size,
     downloadUrl: a.playUrl || a.iosUrl || a.apkUrl || undefined,
     screenshot: a.screenshots.length ? a.screenshots.slice(0, 5) : undefined,
     author: { "@type": "Organization", name: SITE.name, url: SITE.url },
@@ -70,12 +81,8 @@ export default async function ApplicationPage({ params }) {
   const facts = [
     a.platform && { k: "Platform", v: a.platform },
     a.status && { k: "Status", v: a.status },
-    a.tags.length > 0 && { k: "Built with", v: a.tags[0] },
+    latest ? { k: "Version", v: latest.version } : a.tags.length > 0 && { k: "Built with", v: a.tags[0] },
   ].filter(Boolean);
-
-  // Screenshots keep their own shape: the image sets the width, only the height is fixed.
-  const shotClass = landscape ? "h-[220px] sm:h-[360px]" : "h-[400px] sm:h-[500px]";
-  const shotSize = landscape ? { w: 1280, h: 800 } : { w: 270, h: 585 };
 
   return (
     <>
@@ -146,8 +153,15 @@ export default async function ApplicationPage({ params }) {
               </div>
               {a.apkUrl && (
                 <p className="mt-4 max-w-xl text-sm text-[#faf7f0]/60">
-                  Android install file. After downloading, open it and allow installs from this source if your phone asks.
+                  Android installation file{apk ? " · " + apk.size : ""}. Only install files you trust.
                 </p>
+              )}
+              {apk && (
+                <details className="mt-3 max-w-xl text-sm">
+                  <summary className="cursor-pointer text-gold-light">Check the APK file (SHA-256)</summary>
+                  <p className="mt-2">Compare the downloaded file’s SHA-256 checksum with the value recorded at upload. If they differ, do not install it.</p>
+                  <code className="mt-2 block select-all break-all">{apk.sha256}</code>
+                </details>
               )}
             </div>
           )}
@@ -158,24 +172,7 @@ export default async function ApplicationPage({ params }) {
       {a.screenshots.length > 0 && (
         <section aria-label="Screenshots" className="pt-10 sm:pt-14">
           <div className="container-x">
-            <div className="-mx-5 snap-x snap-mandatory overflow-x-auto scroll-px-5 px-5 pb-4 sm:mx-0 sm:px-0">
-              <ul className="flex w-max gap-3 sm:gap-4">
-                {a.screenshots.map((src, i) => (
-                  <li key={src} className="shrink-0 snap-start">
-                    <Image
-                      src={src}
-                      alt={`${a.name} screenshot ${i + 1}`}
-                      width={shotSize.w}
-                      height={shotSize.h}
-                      sizes={landscape ? "(min-width:640px) 640px, 420px" : "(min-width:640px) 260px, 200px"}
-                      quality={80}
-                      priority={i === 0}
-                      className={`${shotClass} w-auto max-w-none rounded-[18px] border border-line bg-sand`}
-                    />
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <AppGallery name={a.name} screenshots={a.screenshots} landscape={landscape} />
           </div>
         </section>
       )}
@@ -191,6 +188,32 @@ export default async function ApplicationPage({ params }) {
                   ? paragraphs.map((p) => <p key={p.slice(0, 40)}>{p}</p>)
                   : a.tagline && <p>{a.tagline}</p>}
               </div>
+              {product && (
+                <div className="mt-7 border-l-2 border-gold pl-5">
+                  <h3 className="font-semibold text-ink">Contact {a.name} support</h3>
+                  <p className="mt-2 text-ink-2">{product.help}</p>
+                  <a className="link-underline mt-3 inline-block" href={`mailto:${SITE.email}?subject=${encodeURIComponent(a.name + " feedback")}`}>Send feedback</a>
+                </div>
+              )}
+              {details?.versions.length > 0 && (
+                <section className="mt-9" aria-labelledby="history">
+                  <h2 className="font-display text-3xl" id="history">Release history</h2>
+                  {details.versions.map((v, index) => (
+                    <details key={v.version + v.channel} open={index === 0} className="border-b border-line py-4">
+                      <summary className="cursor-pointer font-semibold text-ink">{v.version} · {v.channel} {v.date && <time dateTime={v.date}>· {v.date}</time>}</summary>
+                      <p className="mt-2 text-sm text-mute">{[v.build && "Build " + v.build, v.minimum, v.architecture].filter(Boolean).join(" · ")}</p>
+                      {v.notes && <p className="mt-3 whitespace-pre-wrap break-words">{v.notes}</p>}
+                      {v.url && <a className="link-underline mt-3 inline-block" href={v.url} rel="noopener noreferrer">Download {v.version}</a>}
+                    </details>
+                  ))}
+                </section>
+              )}
+              {["privacy", "terms"].map((key) => details?.[key] && (
+                <section key={key} id={key} className="mt-10">
+                  <h2 className="font-display text-3xl">{a.name} {key === "privacy" ? "privacy policy" : "terms of use"}</h2>
+                  <p className="mt-4 whitespace-pre-wrap break-words">{details[key]}</p>
+                </section>
+              ))}
               {a.tags.length > 0 && (
                 <ul className="mt-7 flex flex-wrap gap-2" aria-label="Built with">
                   {a.tags.map((t) => <li key={t} className="chip">{t}</li>)}
@@ -206,6 +229,14 @@ export default async function ApplicationPage({ params }) {
                   <div className="flex justify-between gap-4 py-3"><dt className="text-mute">Status</dt><dd className="text-right font-semibold text-ink">{a.status}</dd></div>
                   <div className="flex justify-between gap-4 py-3"><dt className="text-mute">Developer</dt><dd className="text-right font-semibold text-ink">{SITE.name}</dd></div>
                 </dl>
+                <div className="mt-5 flex flex-col items-start gap-3">
+                  {!details?.privacy && (
+                    <a className="link-underline" href={`mailto:${SITE.email}?subject=${encodeURIComponent(a.name + " privacy question")}`}>Ask about privacy</a>
+                  )}
+                  {details?.privacy && <a className="link-underline" href="#privacy">Privacy policy</a>}
+                  {details?.terms && <a className="link-underline" href="#terms">Terms of use</a>}
+                  <a className="link-underline" href={`mailto:${SITE.email}?subject=${encodeURIComponent(a.name + " support")}`}>Get help with {a.name}</a>
+                </div>
               </div>
               <div className="on-navy p-7">
                 <p className="font-display text-2xl text-[#faf7f0]">Want an app like this?</p>

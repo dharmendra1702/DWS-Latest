@@ -4,6 +4,7 @@ import { ArrowRight, Check } from "lucide-react";
 const inr = (n) => `₹${Number(n).toLocaleString("en-IN")}`;
 
 export default function PackageCards({ plans, motion = "none" }) {
+  if (!plans.length) return null;
   const key = motion === "home" ? "hp" : motion === "page" ? "pp" : null;
   const mid = (plans.length - 1) / 2;
   const cols = plans.length >= 4 ? "md:grid-cols-2 xl:grid-cols-4" : plans.length >= 3 ? "md:grid-cols-3" : plans.length === 2 ? "md:grid-cols-2" : "";
@@ -33,8 +34,9 @@ export default function PackageCards({ plans, motion = "none" }) {
           {p.desc && <p className={`mt-3 text-sm ${p.popular ? "text-[#faf7f0]/75" : "text-ink-2"}`}>{p.desc}</p>}
 
           <p className="mt-8 flex flex-wrap items-baseline gap-x-2">
+            {p.startingAt && <span className="w-full text-sm font-medium">Starting from </span>}
             {p.original && <span className={`text-sm line-through ${p.popular ? "text-[#faf7f0]/70" : "text-mute"}`}>{inr(p.original)}</span>}
-            <span data-count={p.price} className={`num-serif text-[3rem] leading-none ${p.popular ? "text-[#faf7f0]" : "text-ink"}`}>{inr(p.price)}</span>
+            <span className={`num-serif text-[clamp(2rem,4.5vw,3rem)] leading-none ${p.popular ? "text-[#faf7f0]" : "text-ink"}`}>{inr(p.price)}</span>
             <span className={`text-sm ${p.popular ? "text-[#faf7f0]/75" : "text-mute"}`}>one-time</span>
           </p>
 

@@ -9,7 +9,7 @@ import SectionHead from "../../components/SectionHead";
 import CtaBand from "../../components/CtaBand";
 
 export const metadata = pageMeta({
-  title: "Website, Web App & E-commerce Services",
+  title: "Web Design & Development Services in Bangalore",
   description:
     "Business websites, custom web apps, online stores and SEO care — designed and built in Bangalore by Dharma Web Services. Fast, mobile-first and fairly priced.",
   path: "/services",
@@ -21,7 +21,7 @@ export default function ServicesPage() {
       <JsonLd data={breadcrumbLd([{ name: "Home", path: "/" }, { name: "Services", path: "/services" }])} />
       <PageHero
         eyebrow="Services"
-        title={<>Everything you need to <em>grow online.</em></>}
+        title={<>Web design and <em>development services</em></>}
         intro="Four focused services, delivered by one small studio. Start with what you need today and add more as you grow."
         crumbs={[{ label: "Services" }]}
       />
@@ -36,7 +36,7 @@ export default function ServicesPage() {
                 <h2 className="display-md mt-1">{s.title}</h2>
                 <p className="mt-4 text-[0.98rem] text-ink-2">{s.intro}</p>
                 <Link href={`/services/${s.slug}`} className="btn btn-ghost mt-7">
-                  Learn more<span className="sr-only"> about {s.title}</span> <ArrowRight size={16} className="arrow" aria-hidden="true" />
+                  Explore {s.title} <ArrowRight size={16} className="arrow" aria-hidden="true" />
                 </Link>
               </div>
               <ul className="grid content-start gap-3 sm:grid-cols-2 lg:col-span-7">

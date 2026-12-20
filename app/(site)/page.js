@@ -1,8 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { getAllPosts } from "@/lib/blog";
 import { SITE, HERO_SLUG, STATS, SERVICES, REASONS, STEPS, FAQS } from "@/lib/content";
-import { getWork, getPackages, getTestimonials } from "@/lib/data";
+import AppCard from "../components/AppCard";
+import { getApplications, getWork, getPackages, getTestimonials } from "@/lib/data";
 import { pageMeta, orgJsonLd } from "@/lib/seo";
 import JsonLd from "../components/JsonLd";
 import SectionHead from "../components/SectionHead";
@@ -16,15 +18,15 @@ import CtaBand from "../components/CtaBand";
 export const revalidate = 300;
 
 export const metadata = pageMeta({
-  title: "Dharma Web Services | Premium Website Development in Bangalore",
+  title: "Website Design & Development in Bangalore | Dharma Web Services",
   description:
-    "Fast, premium websites, online stores and web apps for growing businesses. Packages from ₹2,499, delivered in 7–14 days, built in Bangalore for clients worldwide.",
+    "Dharma Web Services designs business websites, online stores and custom web apps in Bangalore. Explore our work, compare packages and get a project quote.",
   path: "/",
   absoluteTitle: true,
 });
 
 export default async function Home() {
-  const [work, plans, testimonials] = await Promise.all([getWork(), getPackages(), getTestimonials()]);
+  const [work, plans, testimonials, apps] = await Promise.all([getWork(), getPackages(), getTestimonials(), getApplications()]);
 
   const withImage = work.filter((w) => w.image);
   // Cards: only projects switched on as a card in the Vault, featured ones first.
@@ -39,47 +41,55 @@ export default async function Home() {
   return (
     <>
       <JsonLd data={orgJsonLd} />
+      <JsonLd data={{
+        "@context": "https://schema.org", "@type": "WebSite",
+        name: SITE.name, alternateName: SITE.short, url: SITE.url,
+        publisher: { "@id": orgJsonLd["@id"] },
+      }} />
       <JsonLd
         data={{
           "@context": "https://schema.org",
           "@type": "FAQPage",
-          mainEntity: FAQS.slice(0, 5).map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+          mainEntity: FAQS.slice(0, 6).map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
         }}
       />
 
       {/* ── Hero ───────────────────────────────────────────── */}
-      <section className="hero-glow relative overflow-hidden">
-        <div className="container-x relative z-10 grid items-center gap-14 pb-16 pt-12 sm:pb-24 sm:pt-20 lg:grid-cols-12 lg:gap-10">
+      <section className="hero-glow studio-hero relative overflow-hidden">
+        <div className="container-x relative z-10 grid items-center gap-9 pb-12 pt-12 sm:pb-20 sm:pt-20 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-7">
-            <p className="eyebrow">Web studio · Bangalore, India</p>
+            <p className="eyebrow">Web design studio · Bangalore, India</p>
             <h1 className="display-xl mt-6">
-              Websites that <em>earn their keep.</em>
+              Websites that <em className="block">earn their keep.</em>
             </h1>
             <p className="lede mt-8 max-w-xl">
-              We design and build fast, beautiful websites, online stores and web apps for growing businesses —
-              priced fairly, delivered in days, and owned entirely by you.
+              We design business websites, online stores and custom web apps in Bangalore.
+              See our <Link prefetch={false} href="/pricing" className="link-underline">website packages</Link> or tell us what you need.
             </p>
             <div className="mt-10 flex flex-col gap-3 sm:flex-row">
-              <Link href="/contact" className="btn btn-gold btn-lg">
+              <Link href="/contact" prefetch={false} className="btn btn-gold btn-lg">
                 Start a project <ArrowRight size={17} className="arrow" aria-hidden="true" />
               </Link>
-              <Link href="/work" className="btn btn-ghost btn-lg">See our work</Link>
+              <Link href="/work" prefetch={false} className="btn btn-ghost btn-lg">See our work</Link>
             </div>
           </div>
 
-          {heroShot && (
-            <div className="hidden lg:col-span-5 lg:block">
+          {heroShot?.image && (
+            <div className="relative lg:col-span-5">
               <Link
                 href={heroShot.hasCase ? `/work/${heroShot.slug}` : "/work"}
-                className="frame group block bg-paper"
-                aria-label={`${heroShot.name} — featured project`}
+                className="frame studio-feature group block bg-paper"
+                prefetch={false}
               >
-                <div className="relative aspect-[16/11] border border-line bg-sand">
-                  <Image src={heroShot.image} alt="" fill sizes="(min-width:1024px) 480px, 0px" loading="lazy" className="object-cover object-top" />
+                <div className="feature-window absolute left-3 top-3 h-16 w-20 bg-sand lg:relative lg:left-auto lg:top-auto lg:h-auto lg:w-full lg:aspect-[16/11] lg:border lg:border-line">
+                  <Image src={heroShot.image} alt={`${heroShot.name} website preview`} fill sizes="(min-width:1024px) 480px, 80px" loading="eager" className="object-cover object-top" />
                 </div>
-                <div className="flex items-center justify-between border border-t-0 border-line px-5 py-4">
-                  <p className="font-display text-xl text-ink">{heroShot.name}</p>
-                  <span className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-gold-ink">Featured</span>
+                <div className="flex min-h-[88px] items-center gap-4 border border-line p-3 pl-[108px] lg:min-h-0 lg:border-t-0 lg:px-5 lg:py-4">
+                  <div className="min-w-0 flex-1">
+                    <span className="text-[0.65rem] font-semibold uppercase tracking-[0.17em] text-gold-ink">Featured work</span>
+                    <p className="font-display text-xl text-ink truncate">{heroShot.name}</p>
+                  </div>
+                  <ArrowUpRight size={21} className="mr-1 text-ink" aria-hidden="true" />
                 </div>
               </Link>
             </div>
@@ -139,6 +149,25 @@ export default async function Home() {
         </section>
       )}
 
+      {apps.length > 0 && (
+        <section className="section-tight border-b border-line bg-sand" aria-labelledby="apps-h">
+          <div className="container-x">
+            <div className="flex flex-wrap items-end justify-between gap-5">
+              <div>
+                <p className="eyebrow">Our products</p>
+                <h2 id="apps-h" className="display-md mt-3">Apps by <em>Dharma Web Services</em></h2>
+              </div>
+              <Link href="/applications" className="btn btn-ghost">
+                Explore all apps <ArrowRight size={16} className="arrow" aria-hidden="true" />
+              </Link>
+            </div>
+            <ul className="mt-9 grid gap-6 md:grid-cols-3">
+              {apps.slice(0, 3).map((a) => <li key={a.id} className="min-w-0"><AppCard a={a} /></li>)}
+            </ul>
+          </div>
+        </section>
+      )}
+
       {/* ── Why us ─────────────────────────────────────────── */}
       <section className="section" aria-labelledby="why-h">
         <div className="container-x">
@@ -192,7 +221,7 @@ export default async function Home() {
             title={<span id="pricing-h">Simple, <em>transparent</em> pricing</span>}
             lede="One-time payment. No subscriptions. No hidden charges. You own everything."
           />
-          <div className="mt-16"><PackageCards plans={plans} motion="home" /></div>
+          {plans.length > 0 && <div className="mt-16"><PackageCards plans={plans} motion="home" /></div>}
           <p className="mt-12 text-center text-sm text-mute">
             Need something custom?{" "}
             <Link href="/contact" className="link-underline font-medium text-ink">Let&apos;s talk</Link>
@@ -211,7 +240,7 @@ export default async function Home() {
               {logos.map((w) => (
                 <li key={w.id}>
                   <a
-                    href={w.url || "#"}
+                    href={w.url || (w.hasCase ? `/work/${w.slug}` : "/work")}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={w.name}
@@ -240,6 +269,24 @@ export default async function Home() {
         </div>
       </section>
 
+      <section aria-labelledby="guides-heading" className="section-tight border-t border-line bg-paper">
+        <div className="container-x">
+          <div className="flex items-center justify-between gap-5">
+            <h2 id="guides-heading" className="display-md">Planning a <em>project?</em></h2>
+            <Link href="/blog" className="link-underline shrink-0">All guides</Link>
+          </div>
+          <ul className="mt-8 grid gap-7 md:grid-cols-3">
+            {getAllPosts().slice(0, 3).map((post) => (
+              <li key={post.slug} className="border-t border-line-2 pt-5">
+                <Link className="group block" href={`/blog/${post.slug}`} prefetch={false}>
+                  <span className="text-xs font-semibold text-gold-ink">{post.category} · {post.readMinutes} min read</span>
+                  <h3 className="mt-3 font-display text-[1.45rem] leading-tight text-ink group-hover:underline">{post.title}</h3>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
       <CtaBand />
     </>
   );

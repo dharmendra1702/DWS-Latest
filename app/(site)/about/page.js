@@ -29,7 +29,7 @@ export default function AboutPage() {
       <PageHero
         eyebrow="About"
         title={<>A small studio with <em>big standards.</em></>}
-        intro={`Dharma Web Services is a web studio based in ${SITE.city}. We build fast, premium websites, online stores and web apps for businesses in India, the UK, UAE and the US.`}
+        intro={`Dharma Web Services is a software studio based in ${SITE.city}. We build fast, premium websites, online stores and web apps for businesses in India, the UK, UAE and the US.`}
         crumbs={[{ label: "About" }]}
       />
 
@@ -37,6 +37,7 @@ export default function AboutPage() {
         <div className="container-x grid gap-12 lg:grid-cols-12">
           <div className="lg:col-span-5"><SectionHead eyebrow="Our story" title={<span id="story-h">Why we <em>build</em></span>} /></div>
           <div className="prose-dws blog lg:col-span-7">
+            <p>Alongside our <Link href="/services">client services</Link>, we design and build our own <Link href="/applications">software products</Link>.</p>
             <p>
               Too many small businesses are told they must choose between a cheap template that looks like everyone
               else&apos;s and an expensive agency build that takes months. We started Dharma Web Services to offer a third

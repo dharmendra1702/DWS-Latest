@@ -59,8 +59,8 @@ export function isMissingSchema(e) {
 
 export function dbError(e) {
   if (isMissingSchema(e)) return NextResponse.json({ error: MIGRATION_HINT, migration: true }, { status: 500 });
-  console.error("Admin DB error:", e?.message || e);
-  return NextResponse.json({ error: e?.message || "Database error" }, { status: 500 });
+  console.error("Admin DB error", e?.code);
+  return NextResponse.json({ error: "The database request failed. Please try again." }, { status: 500 });
 }
 
 // Refresh the public site right after a successful write.

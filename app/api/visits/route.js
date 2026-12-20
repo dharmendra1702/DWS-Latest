@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServiceClient } from "../../../lib/supabase";
 import { rateLimit, clientIp } from "../../../lib/ratelimit";
+import { PUBLIC_ROOTS } from "@/lib/content";
 import { isBot } from "../../../lib/bots";
 import { getAdminSession } from "../../../lib/auth";
 
@@ -26,11 +27,15 @@ export async function POST(req) {
     if (await getAdminSession()) return NextResponse.json({ ok: true });
     const supabase = getServiceClient();
     const body = await req.json();
-    const raw = typeof body?.page === "string" ? body.page.slice(0, 200) : "/";
-    const page = raw.startsWith("/") ? raw : "/";
-
-    const forwarded = req.headers.get("x-forwarded-for");
-    const ip = forwarded ? forwarded.split(",")[0].trim() : "unknown";
+    // Only store public paths. Never log queries, fragments or private link tokens.
+    const page = typeof body?.page === "string" ? body.page.split(/[?#]/, 1)[0] : "";
+    const parts = page.split("/");
+    if (!page.startsWith("/") || page.length > 200 || !PUBLIC_ROOTS.includes(parts[1]) ||
+        (parts.length > 2 && (!["work", "applications", "services", "blog"].includes(parts[1]) ||
+          parts.length !== 3 || !/^[a-z0-9-]+$/.test(parts[2])))) {
+      return NextResponse.json({ ok: true });
+    }
+    const ip = clientIp(req);
     const userAgent = (req.headers.get("user-agent") || "").slice(0, 300);
     const today = new Date().toISOString().split("T")[0];
 
@@ -48,28 +53,26 @@ export async function POST(req) {
 
     if (insertError) {
       if (insertError.code === "23505") {
-        const { data: existing } = await supabase
-          .from("page_visits")
-          .select("id, hit_count")
-          .eq("visitor_ip", ip)
-          .eq("visit_date", today)
-          .eq("page_path", page || "/")
-          .single();
-
-        if (existing) {
-          await supabase
-            .from("page_visits")
-            .update({ hit_count: (existing.hit_count || 1) + 1 })
-            .eq("id", existing.id);
+        // Retry when another request incremented the same counter in between.
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const { data: existing, error } = await supabase.from("page_visits")
+            .select("id, hit_count").eq("visitor_ip", ip).eq("visit_date", today).eq("page_path", page).single();
+          if (error) throw error;
+          const result = await supabase.from("page_visits")
+            .update({ hit_count: existing.hit_count + 1 })
+            .eq("id", existing.id).eq("hit_count", existing.hit_count).select("id");
+          if (result.error) throw result.error;
+          if (result.data?.length) return NextResponse.json({ ok: true });
         }
+        return NextResponse.json({ ok: false });
       } else {
-        console.error("Visit insert error:", insertError);
+        throw insertError;
       }
     }
 
     return NextResponse.json({ ok: true });
   } catch (err) {
-    console.error("Visit tracking error:", err);
+    console.error("Visit tracking error", err?.code);
     return NextResponse.json({ ok: false }, { status: 200 });
   }
 }

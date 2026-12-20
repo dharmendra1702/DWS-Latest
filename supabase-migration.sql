@@ -92,9 +92,9 @@ SELECT * FROM (VALUES
   ('Pro', 5999::numeric, NULL::numeric, 'Most popular', 'For businesses that need a powerful online presence.',
    ARRAY['Up to 6 pages','Premium animations','WhatsApp integration','Advanced SEO','Priority support','Unlimited revisions','Google Analytics'],
    'Get Pro', true, 'Business Website (Pro — ₹5999)', 2),
-  ('Business', 9999::numeric, NULL::numeric, NULL, 'Full-stack solution with backend & admin panel.',
+  ('Business', 19999::numeric, NULL::numeric, NULL, 'Full-stack solution with backend & admin panel.',
    ARRAY['Unlimited pages','Custom admin panel','Database & backend','Payment integration','Performance optimization','1-month free support','Full source code'],
-   'Go Business', false, 'Full-Stack App (Business — ₹9999)', 3)
+   'Go Business', false, 'Full-Stack App (Business — from ₹19,999)', 3)
 ) AS v(name, price, original_price, badge, description, features, cta, popular, service_label, display_order)
 WHERE NOT EXISTS (SELECT 1 FROM packages);
 
@@ -133,6 +133,20 @@ CREATE TABLE IF NOT EXISTS applications (
 ALTER TABLE applications ADD COLUMN IF NOT EXISTS apk_url TEXT;  -- for tables created before APK upload
 ALTER TABLE applications ENABLE ROW LEVEL SECURITY;
 
+
+-- ---- Visitor analytics (server access only) ----
+CREATE TABLE IF NOT EXISTS page_visits (
+  id bigserial PRIMARY KEY,
+  visitor_ip text NOT NULL,
+  visit_date date NOT NULL DEFAULT CURRENT_DATE,
+  page_path text NOT NULL DEFAULT '/',
+  user_agent text,
+  hit_count int NOT NULL DEFAULT 1,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (visitor_ip, visit_date, page_path)
+);
+CREATE INDEX IF NOT EXISTS idx_visits_date ON page_visits (visit_date DESC);
+ALTER TABLE page_visits ENABLE ROW LEVEL SECURITY;
 
 -- Allow the server (service_role) to use every table. Newer Supabase projects
 -- no longer grant this automatically, which causes "permission denied for table".

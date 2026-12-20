@@ -1,5 +1,5 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 
 export async function adminFetch(url, options = {}) {
@@ -25,7 +25,7 @@ export async function api(url, { method = "GET", body } = {}) {
       const error = res.status === 401
         ? "Your session expired. Reload the page and log in again."
         : data?.error || `Request failed (HTTP ${res.status})`;
-      return { ok: false, error, migration: !!data?.migration };
+      return { ok: false, status: res.status, error, migration: !!data?.migration };
     }
     return { ok: true, data };
   } catch {
@@ -66,6 +66,30 @@ export function ErrorState({ title = "Could not load this section", error, onRet
 }
 
 export function Modal({ children, maxWidth = "max-w-lg", onClose, label }) {
+  const dialog = useRef(null);
+  useEffect(() => {
+    const previous = document.activeElement;
+    const node = dialog.current;
+    const focusable = () => Array.from(node.querySelectorAll("input:not([type=hidden]), textarea, select, button, a[href], [tabindex='0']"))
+      .filter((item) => !item.disabled && item.getClientRects().length);
+    const keepFocus = (event) => {
+      if (event.key !== "Tab") return;
+      const items = focusable();
+      const first = items[0] || node;
+      const last = items[items.length - 1] || node;
+      if (!node.contains(document.activeElement) || document.activeElement === node ||
+          (event.shiftKey ? document.activeElement === first : document.activeElement === last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    };
+    if (!node.contains(document.activeElement)) (focusable()[0] || node).focus();
+    document.addEventListener("keydown", keepFocus);
+    return () => {
+      document.removeEventListener("keydown", keepFocus);
+      if (previous?.isConnected) previous.focus();
+    };
+  }, []);
   useEffect(() => {
     if (!onClose) return;
     const onKey = (e) => { if (e.key === "Escape") onClose(); };
@@ -76,7 +100,7 @@ export function Modal({ children, maxWidth = "max-w-lg", onClose, label }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
          style={{ background: "rgba(15,17,21,.35)", backdropFilter: "blur(4px)" }}>
-      <div role="dialog" aria-modal="true" aria-label={label}
+      <div ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label}
            className={`w-full ${maxWidth} max-h-[90vh] overflow-y-auto rounded-[20px] border border-line bg-paper p-6 shadow-lift`}
            onClick={e => e.stopPropagation()}>
         {children}

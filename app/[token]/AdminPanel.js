@@ -1,13 +1,16 @@
 "use client";
+import Image from "next/image";
 import { useState, useEffect, useCallback } from "react";
 import {
   Receipt, Tag, Mail, BarChart3, LogOut, Plus, Pencil, Trash2, X,
-  RefreshCw, Lock, ExternalLink, Inbox, Radio, Check, Reply,
+  RefreshCw, Lock, ExternalLink, Inbox, Check, Reply,
   Package, Quote, Link2, FileText, Smartphone,
 } from "lucide-react";
 import {
   adminFetch, api, LoadingState, EmptyState, ErrorState, Modal, ModalHeader, FOCUS,
 } from "./ui";
+import { exportRows, matchesLead } from "@/lib/records";
+import SubscribersTab from "./SubscribersTab";
 import PackagesTab from "./PackagesTab";
 import ApplicationsTab from "./ApplicationsTab";
 import TestimonialsTab from "./TestimonialsTab";
@@ -28,22 +31,17 @@ function LoginScreen({ onLogin }) {
   const handleLogin = async (e) => {
     e.preventDefault();
     setLoading(true); setError("");
-    const res = await adminFetch("/api/admin/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password }),
-    });
+    const result = await api("/api/admin/login", { method: "POST", body: { password } });
     setLoading(false);
-    if (res.ok) onLogin();
-    else if (res.status === 429) setError("Too many attempts. Please wait a few minutes and try again.");
-    else setError("Incorrect password. Try again.");
+    if (result.ok) onLogin();
+    else setError(result.status === 401 ? "Incorrect password. Try again." : result.error);
   };
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4 bg-bg">
       <div className="card w-full max-w-sm p-8 sm:p-10">
         <div className="text-center mb-7">
-          <img src="/dws-mark.png" alt="Dharma Web Services"
+          <Image width={40} height={40} src="/dws-mark.png" alt="Dharma Web Services"
                className="h-10 w-auto object-contain mx-auto mb-5" />
           <h1 className="font-display text-4xl font-normal text-ink">Dharma Vault</h1>
           <p className="text-sm mt-2 text-mute">
@@ -57,7 +55,7 @@ function LoginScreen({ onLogin }) {
             </label>
             <input id="vault-password" type="password" placeholder="Enter password" value={password}
                    onChange={e => setPassword(e.target.value)}
-                   className="field" autoFocus required />
+                   className="field" autoComplete="current-password" autoFocus required />
           </div>
           {error && <p className="text-bad text-sm" role="alert">{error}</p>}
           <button type="submit" disabled={loading}
@@ -95,7 +93,7 @@ function BarChart({ data = [] }) {
       {visible.map((d, i) => {
         const pct      = Math.max((d.unique / max) * 100, d.unique > 0 ? 6 : 2);
         const isToday  = i === visible.length - 1;
-        const isWeekend = new Date(d.date).getDay() % 6 === 0;
+        const isWeekend = new Date(d.date).getUTCDay() % 6 === 0;
         return (
           <div key={d.date} className="relative group flex-1 flex flex-col justify-end h-full">
             <div style={{
@@ -153,7 +151,7 @@ function VisitorsTab() {
           Try Again
         </button>
       </div>
-      <SetupGuide />
+      <p className="text-sm text-mute">Visitor tracking is built in. If setup is incomplete, see the database setup section in README.md.</p>
     </div>
   );
 
@@ -177,7 +175,7 @@ function VisitorsTab() {
         <div className="flex items-center justify-between mb-5 gap-3">
           <div>
             <h3 className="font-display text-2xl font-normal text-ink">Daily Unique Visitors</h3>
-            <p className="text-xs mt-0.5 text-mute">Last 30 days</p>
+            <p className="text-xs mt-0.5 text-mute">Last 30 days (UTC). Unique visitors are estimated by IP address.</p>
           </div>
           <button onClick={loadStats}
                   className={`btn btn-ghost btn-sm inline-flex items-center gap-1.5 ${FOCUS}`}>
@@ -278,63 +276,10 @@ function VisitorsTab() {
         </div>
       </div>
 
-      <SetupGuide />
     </div>
   );
 }
 
-function SetupGuide() {
-  return (
-    <div className="panel p-5">
-      <p className="eyebrow flex items-center gap-1.5 mb-2">
-        <Radio size={13} aria-hidden="true" /> Visitor Tracking Setup
-      </p>
-      <p className="text-xs leading-relaxed mb-3 text-ink-2">
-        1. Run the SQL below in your Supabase SQL editor to create the table.
-        <br />2. Add the tracking call to your <code className="px-1 rounded text-xs bg-paper border border-line text-ink">layout.js</code>.
-      </p>
-      <details className="group">
-        <summary className={`text-xs cursor-pointer font-medium text-gold-ink rounded ${FOCUS}`}>
-          Show SQL Migration
-        </summary>
-        <pre className="mt-3 p-3 rounded-xl overflow-x-auto text-[11px] leading-relaxed bg-paper border border-line text-ink-2">
-{`CREATE TABLE IF NOT EXISTS page_visits (
-  id           bigserial PRIMARY KEY,
-  visitor_ip   text NOT NULL,
-  visit_date   date NOT NULL DEFAULT CURRENT_DATE,
-  page_path    text NOT NULL DEFAULT '/',
-  user_agent   text,
-  hit_count    int  NOT NULL DEFAULT 1,
-  created_at   timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (visitor_ip, visit_date, page_path)
-);
-
-CREATE INDEX IF NOT EXISTS idx_visits_date
-  ON page_visits (visit_date DESC);
-
--- Enable Row Level Security but allow service role full access
-ALTER TABLE page_visits ENABLE ROW LEVEL SECURITY;`}
-        </pre>
-      </details>
-      <details className="group mt-3">
-        <summary className={`text-xs cursor-pointer font-medium text-gold-ink rounded ${FOCUS}`}>
-          Show layout.js tracking call
-        </summary>
-        <pre className="mt-3 p-3 rounded-xl overflow-x-auto text-[11px] leading-relaxed bg-paper border border-line text-ink-2">
-{`// Add this to your app/layout.js inside a useEffect
-// (wrap in a Client Component or inline script)
-useEffect(() => {
-  fetch('/api/visits', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ page: window.location.pathname }),
-  }).catch(() => {});
-}, []);`}
-        </pre>
-      </details>
-    </div>
-  );
-}
 
 /* ── Transactions Tab ─────────────────────────────────────────────────────── */
 const EMPTY_FORM = {
@@ -359,6 +304,7 @@ function StatusBadge({ s }) {
     pending:   "badge badge-pending",
     partial:   "badge badge-partial",
     cancelled: "badge badge-cancelled",
+    unread: "badge badge-pending", read: "badge badge-partial", replied: "badge badge-paid",
   };
   return (
     <span className={map[s] || map.pending}>
@@ -368,6 +314,7 @@ function StatusBadge({ s }) {
 }
 
 function TransactionsTab() {
+  const [txnError, setTxnError] = useState("");
   const [txns,    setTxns]    = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter,  setFilter]  = useState("all");
@@ -379,11 +326,10 @@ function TransactionsTab() {
 
   const loadTxns = useCallback(async () => {
     setLoading(true);
-    const res = await adminFetch(
-      `/api/admin/transactions?status=${filter}`
-    );
-    const data = await res.json();
-    setTxns(Array.isArray(data) ? data : []);
+    setTxnError("");
+    const result = await api(`/api/admin/transactions?status=${filter}`);
+    if (result.ok && Array.isArray(result.data)) setTxns(result.data);
+    else setTxnError(result.error || "Could not load transactions.");
     setLoading(false);
   }, [filter]);
 
@@ -399,7 +345,7 @@ function TransactionsTab() {
       client_phone:   t.client_phone   || "",
       service_type:   t.service_type   || "",
       package_name:   t.package_name   || "",
-      amount:         t.amount         || "",
+      amount:         t.amount         ?? "",
       payment_status: t.payment_status || "pending",
       payment_method: t.payment_method || "",
       notes:          t.notes          || "",
@@ -415,22 +361,20 @@ function TransactionsTab() {
     setSaving(true); setSaveErr("");
     const method = editTxn ? "PATCH" : "POST";
     const body   = editTxn ? { ...form, id: editTxn.id } : form;
-    const res = await adminFetch("/api/admin/transactions", {
-      method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
-    });
-    const data = await res.json();
+    const result = await api("/api/admin/transactions", { method, body });
     setSaving(false);
-    if (!res.ok) { setSaveErr(data.error || "Save failed"); return; }
+    if (!result.ok) { setSaveErr(result.error); return; }
     closeForm(); loadTxns();
   };
 
   const handleDelete = async (id) => {
     if (!confirm("Delete this transaction permanently?")) return;
-    await adminFetch("/api/admin/transactions", {
-      method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }),
-    });
+    const result = await api("/api/admin/transactions", { method: "DELETE", body: { id } });
+    if (!result.ok) { setTxnError(result.error); return; }
     loadTxns();
   };
+
+  if (txnError) return <ErrorState error={txnError} onRetry={loadTxns} />;
 
   const totalRevenue = txns.filter(t => t.payment_status === "paid")
                            .reduce((s, t) => s + Number(t.amount), 0);
@@ -441,7 +385,8 @@ function TransactionsTab() {
 
   return (
     <div>
-      {/* Stats */}
+      <h2 className="font-display text-3xl mb-1">Transactions</h2>
+      <p className="text-sm text-mute mb-5">Totals reflect the selected status. Revenue includes fully paid projects only.</p>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <StatCard label="Total Records"     value={fmt(txns.length)} icon={Receipt} />
         <StatCard label="Revenue Collected" value={`₹${fmt(totalRevenue)}`} />
@@ -460,6 +405,7 @@ function TransactionsTab() {
             </button>
           ))}
         </div>
+        <button className="btn btn-ghost btn-sm" disabled={loading || !txns.length} onClick={() => exportRows("transactions-" + filter, txns)}>Export records</button>
         <button onClick={openNew}
                 className={`btn btn-primary btn-sm ml-auto inline-flex items-center gap-1.5 ${FOCUS}`}>
           <Plus size={14} aria-hidden="true" /> Add Transaction
@@ -468,7 +414,7 @@ function TransactionsTab() {
 
       {/* Modal */}
       {showForm && (
-        <Modal>
+        <Modal onClose={closeForm} label={editTxn ? "Edit transaction" : "New transaction"}>
           <div className="flex items-center justify-between mb-5">
             <h3 className="font-display text-2xl font-normal text-ink">{editTxn ? "Edit Transaction" : "New Transaction"}</h3>
             <button type="button" onClick={closeForm} aria-label="Close"
@@ -489,7 +435,7 @@ function TransactionsTab() {
             ].map(({ key, label, type }) => (
               <div key={key}>
                 <label htmlFor={`txn-${key}`} className="field-label">{label}</label>
-                <input id={`txn-${key}`} type={type} value={form[key]} required={label.includes("*")}
+                <input id={`txn-${key}`} type={type} min={type === "number" ? 0 : undefined} step={type === "number" ? "0.01" : undefined} value={form[key]} required={label.includes("*")}
                        onChange={e => setForm({ ...form, [key]: e.target.value })}
                        className="admin-input" />
               </div>
@@ -639,14 +585,14 @@ function MessageCard({ m, onChanged, onError }) {
          style={m.status === "unread" ? { borderColor: "#b68a2e" } : undefined}>
       <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
         <div>
-          <p className="font-semibold text-ink text-sm">{m.name}</p>
-          <div className="flex flex-wrap gap-3 text-xs mt-0.5 text-mute">
+          <p className="font-semibold text-ink text-sm break-all">{m.name}</p>
+          <div className="flex flex-wrap gap-3 break-all text-xs mt-0.5 text-mute">
             {m.email && <a href={`mailto:${m.email}`} className={`hover:text-ink underline-offset-2 hover:underline rounded ${FOCUS}`}>{m.email}</a>}
             {m.phone && <a href={`tel:${m.phone}`} className="hover:text-ink">{m.phone}</a>}
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <StatusBadge s={m.status === "unread" ? "pending" : m.status === "replied" ? "paid" : "partial"} />
+          <StatusBadge s={m.status || "unread"} />
           <span className="text-xs text-mute">
             {new Date(m.created_at).toLocaleDateString("en-IN")}
           </span>
@@ -675,12 +621,14 @@ function MessageCard({ m, onChanged, onError }) {
            className={`btn btn-primary btn-sm inline-flex items-center gap-1.5 ${FOCUS}`}>
           <Reply size={13} aria-hidden="true" /> Reply
         </a>
-        {m.status !== "read" && (
+        {m.status === "unread" && (
           <button onClick={() => markStatus("read")} disabled={busy}
                   className={`btn btn-ghost btn-sm ${FOCUS}`}>
             Mark Read
           </button>
         )}
+        {m.status !== "unread" && <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => markStatus("unread")}>Mark unread</button>}
+        {m.status === "replied" && <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => markStatus("read")}>Mark read</button>}
         {m.status !== "replied" && (
           <button onClick={() => markStatus("replied")} disabled={busy}
                   className={`btn btn-ghost btn-sm inline-flex items-center gap-1.5 ${FOCUS}`}>
@@ -697,6 +645,8 @@ function MessageCard({ m, onChanged, onError }) {
 }
 
 function MessagesTab() {
+  const [search, setSearch] = useState("");
+  const [view, setView] = useState("all");
   const [messages, setMessages] = useState([]);
   const [loading,  setLoading]  = useState(true);
   const [error,    setError]    = useState("");
@@ -710,17 +660,29 @@ function MessagesTab() {
   }, []);
   useEffect(() => { loadMessages(); }, [loadMessages]);
 
-  const unread = messages.filter(m => m.status === "unread").length;
+  const views = [["all", "All"], ["unread", "Unread"], ["read", "Read"], ["replied", "Replied"]];
+  const filtered = messages.filter((m) => matchesLead(m, search, view));
 
   return (
     <div>
-      <div className="flex items-center gap-3 mb-6">
-        <p className="text-sm text-mute">{messages.length} messages</p>
-        {unread > 0 && (
-          <span className="badge badge-pending">
-            {unread} unread
-          </span>
-        )}
+      <div className="mb-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-3xl">Client enquiries</h2>
+          <button type="button" className="btn btn-ghost btn-sm" disabled={!filtered.length}
+            onClick={() => exportRows("enquiries", filtered)}>Export matching enquiries</button>
+        </div>
+        <label htmlFor="lead-search" className="sr-only">Search enquiries and private notes</label>
+        <input className="admin-input" id="lead-search" type="search" placeholder="Name, phone, email, service or notes" value={search}
+          onChange={(e) => setSearch(e.target.value)} />
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Message status">
+          {views.map(([id, label]) => (
+            <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}
+              className={`btn btn-sm ${view === id ? "btn-primary" : "btn-ghost"}`}>
+              {label} · {messages.filter((m) => matchesLead(m, search, id)).length}
+            </button>
+          ))}
+        </div>
+        <p className="text-sm text-mute" role="status">{filtered.length} of {messages.length} enquiries. Exports include private notes.</p>
       </div>
 
       {error && !loading && messages.length > 0 && <p className="text-bad text-sm mb-4" role="alert">{error}</p>}
@@ -733,8 +695,11 @@ function MessagesTab() {
         <EmptyState icon={Inbox} text="No messages yet" />
       ) : (
         <div className="space-y-3">
+          {!filtered.length && <EmptyState icon={Inbox} text="No matching enquiries. Try a different name or status." />}
           {messages.map(m => (
-            <MessageCard key={m.id} m={m} onChanged={() => loadMessages(true)} onError={setError} />
+            <div hidden={!matchesLead(m, search, view)} key={m.id}>
+              <MessageCard m={m} onChanged={() => loadMessages(true)} onError={setError} />
+            </div>
           ))}
         </div>
       )}
@@ -752,20 +717,18 @@ export default function AdminPanel() {
   useEffect(() => { try { localStorage.setItem("dws_owner", "1"); } catch {} }, []);
 
   useEffect(() => {
-  fetch("/api/admin/session")
-    .then(async (res) => {
-      const data = await res.json();
-
-      if (data.authenticated) {
-        setAuthed(true);
-      }
-    })
-    .catch(() => {})
-    .finally(() => setChecking(false));
-}, []);
+    api("/api/admin/session").then((result) => {
+      setAuthed(result.ok && result.data?.authenticated === true);
+      setChecking(false);
+    });
+  }, []);
 
   const handleLogout = async () => {
-    await adminFetch("/api/admin/logout", { method: "POST" });
+    const result = await api("/api/admin/logout", { method: "POST" });
+    if (!result.ok && result.status !== 401) {
+      window.alert("Logout failed. Please check your connection and try again.");
+      return;
+    }
     setAuthed(false);
   };
 
@@ -783,6 +746,7 @@ export default function AdminPanel() {
     { id: "applications", label: "Applications", Icon: Smartphone },
     { id: "packages",     label: "Packages",     Icon: Package  },
     { id: "testimonials", label: "Testimonials", Icon: Quote    },
+    { id: "subscribers",  label: "Subscribers",  Icon: Inbox    },
     { id: "messages",     label: "Messages",     Icon: Mail     },
     { id: "onboarding",   label: "Onboarding",   Icon: Link2    },
     { id: "documents",    label: "Documents",    Icon: FileText },
@@ -795,7 +759,7 @@ export default function AdminPanel() {
       <header className="sticky top-0 z-40 border-b border-line bg-paper px-4 sm:px-6 py-3">
         <div className="max-w-[1200px] mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
-            <img src="/dws-mark.png" alt="Dharma Web Services" className="h-8 w-auto object-contain" />
+            <Image width={32} height={32} src="/dws-mark.png" alt="Dharma Web Services" className="h-8 w-auto object-contain" />
             <span className="font-display text-2xl font-normal text-ink leading-none truncate">Dharma Vault</span>
           </div>
           <div className="flex items-center gap-2">
@@ -836,6 +800,7 @@ export default function AdminPanel() {
         {tab === "applications" && <ApplicationsTab />}
         {tab === "packages"     && <PackagesTab />}
         {tab === "testimonials" && <TestimonialsTab />}
+        {tab === "subscribers"  && <SubscribersTab />}
         {tab === "messages"     && <MessagesTab />}
         {tab === "onboarding"   && <OnboardingTab />}
         {tab === "documents"    && <DocumentsTab />}

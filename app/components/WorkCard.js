@@ -8,10 +8,10 @@ const PIN_DX = [-16, 12, 14, -12, 18, -10, 10, -16, 12];
 // One project. Links to the case-study page when there is one, otherwise to the live site.
 export default function WorkCard({ w, motion = "none", index = 0, priority = false, sizes = "(min-width:1280px) 760px, (min-width:640px) 50vw, 100vw" }) {
   const internal = w.hasCase;
-  const href = internal ? `/work/${w.slug}` : w.url || "#";
-  const Wrapper = internal ? Link : "a";
+  const href = internal ? `/work/${w.slug}` : w.url || undefined;
+  const Wrapper = internal ? Link : w.url ? "a" : "article";
   // Case-study pages load when clicked, not in the background while the home page is still loading.
-  const extra = internal ? { prefetch: false } : { target: "_blank", rel: "noopener noreferrer" };
+  const extra = internal ? { prefetch: false } : w.url ? { target: "_blank", rel: "noopener noreferrer" } : {};
 
   const key = motion === "home" ? "hw" : motion === "page" ? "pw" : null;
   return (
@@ -29,7 +29,7 @@ export default function WorkCard({ w, motion = "none", index = 0, priority = fal
         {w.image ? (
           <Image
             src={w.image}
-            alt=""
+            alt={`${w.name} website preview`}
             fill
             sizes={sizes}
             quality={80}

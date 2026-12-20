@@ -18,22 +18,38 @@ export default function Header() {
     if (!open) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const onKey = (e) => e.key === "Escape" && setOpen(false);
+    const trigger = document.activeElement;
+    const menu = document.getElementById("mobile-menu");
+    const links = menu.querySelectorAll("button, a[href]");
+    const first = links[0], last = links[links.length - 1];
+    first.focus();
+    const onKey = (e) => {
+      if (e.key === "Escape") setOpen(false);
+      if (e.key !== "Tab") return;
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+    const wide = window.matchMedia("(min-width: 1024px)");
+    const resize = () => { if (wide.matches) setOpen(false); };
+    wide.addEventListener("change", resize);
     window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = prev;
       window.removeEventListener("keydown", onKey);
+      wide.removeEventListener("change", resize);
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
     };
   }, [open]);
 
   const isActive = (href) => pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-line bg-bg">
-      <div className="container-x flex h-[4.25rem] items-center justify-between gap-6">
-        <Link href="/" className="flex items-center gap-3" aria-label="Dharma Web Services — home">
+    <header className="sticky top-0 z-[95] border-b border-line bg-bg">
+      <div className="container-x flex h-[4.25rem] items-center justify-between gap-3">
+        <Link href="/" className="flex items-center gap-3" aria-label="DWS · Dharma Web Services home" prefetch={false}>
           <Image src="/dws-mark.png" alt="" width={480} height={327} priority sizes="56px" className="h-9 w-auto" />
-          <span className="hidden font-display text-[1.4rem] leading-none tracking-tight text-ink sm:block">
+          <span className="font-display text-xl text-ink max-[350px]:hidden sm:hidden">DWS</span>
+          <span className="hidden font-display text-[1.3rem] leading-none tracking-tight text-ink sm:block xl:text-[1.4rem]">
             Dharma Web Services
           </span>
         </Link>
@@ -43,8 +59,9 @@ export default function Header() {
             <Link
               key={href}
               href={href}
+              prefetch={false}
               aria-current={isActive(href) ? "page" : undefined}
-              className={`relative px-3.5 py-2 text-[0.9rem] font-medium transition-colors ${
+              className={`relative px-2 xl:px-3.5 py-2 text-[0.9rem] font-medium transition-colors ${
                 isActive(href) ? "text-ink" : "text-ink-2 hover:text-ink"
               }`}
             >
@@ -62,7 +79,7 @@ export default function Header() {
             className="inline-flex h-10 w-10 items-center justify-center border border-line-2 text-ink lg:hidden"
             aria-label="Open menu"
             aria-expanded={open}
-            aria-controls="mobile-menu"
+            aria-controls={open ? "mobile-menu" : undefined}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <path d="M4 7h16M4 12h16M4 17h16" />
@@ -98,6 +115,8 @@ export default function Header() {
               <Link
                 key={href}
                 href={href}
+                onClick={() => setOpen(false)}
+                aria-current={isActive(href) ? "page" : undefined}
                 className="flex items-baseline gap-4 border-b border-line py-4 font-display text-[2.1rem] leading-none text-ink"
               >
                 <span className="w-6 font-sans text-xs text-mute">0{i + 1}</span>
@@ -107,7 +126,7 @@ export default function Header() {
           </nav>
 
           <div className="container-x shrink-0 pb-8">
-            <Link href="/contact" className="btn btn-primary btn-lg w-full">Contact us</Link>
+            <Link href="/contact" onClick={() => setOpen(false)} className="btn btn-primary btn-lg w-full">Contact us</Link>
           </div>
         </div>
       )}

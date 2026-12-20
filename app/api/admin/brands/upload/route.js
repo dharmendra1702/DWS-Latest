@@ -13,7 +13,7 @@ export async function POST(req) {
     const formData = await req.formData();
     const file = formData.get("file");
 
-    if (!file)
+    if (!file || typeof file.arrayBuffer !== "function" || !file.size)
       return NextResponse.json({ error: "No file provided" }, { status: 400 });
 
     // Validate file type
@@ -50,6 +50,18 @@ export async function POST(req) {
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
+    const signature = buffer.subarray(0, 12).toString("hex");
+    const matches = {
+      jpg: signature.startsWith("ffd8ff"),
+      png: signature.startsWith("89504e470d0a1a0a"),
+      gif: /^474946383[79]61/.test(signature),
+      webp: /^52494646.{8}57454250/.test(signature),
+      svg: ext === "svg" && /^(?:<\?xml[^>]*>\s*)?(?:<!--[\s\S]*?-->\s*)*<svg[\s>]/i.test(buffer.toString("utf8").trimStart()),
+    };
+    if (!matches[ext]) {
+      return NextResponse.json({ error: "The image contents do not match the file type." }, { status: 400 });
+    }
+
     const { error: uploadError } = await supabase.storage
       .from("brand-logos")
       .upload(filename, buffer, {
@@ -59,7 +71,7 @@ export async function POST(req) {
 
     if (uploadError) {
       console.error("Storage upload error:", uploadError);
-      return NextResponse.json({ error: uploadError.message }, { status: 500 });
+      return NextResponse.json({ error: "Image upload failed." }, { status: 500 });
     }
 
     // Get the public URL

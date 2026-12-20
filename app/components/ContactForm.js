@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -14,7 +15,7 @@ function validate(v) {
 }
 
 export default function ContactForm({ serviceOptions = [] }) {
-  const [v, setV] = useState({ ...EMPTY, service: serviceOptions[0] || "" });
+  const [v, setV] = useState({ ...EMPTY, service: serviceOptions[0]?.label || "" });
   const [errors, setErrors] = useState({});
   const [state, setState] = useState("idle"); // idle | sending | done | error
   const [serverMsg, setServerMsg] = useState("");
@@ -23,8 +24,8 @@ export default function ContactForm({ serviceOptions = [] }) {
   useEffect(() => {
     const plan = new URLSearchParams(window.location.search).get("plan");
     if (!plan) return;
-    const hit = serviceOptions.find((o) => o.toLowerCase().includes(plan.toLowerCase()));
-    if (hit) setV((p) => ({ ...p, service: hit }));
+    const hit = serviceOptions.find((o) => o.name.trim().toLowerCase() === plan.trim().toLowerCase());
+    if (hit) setV((p) => ({ ...p, service: hit.label }));
   }, [serviceOptions]);
 
   const set = (k) => (e) => {
@@ -54,7 +55,7 @@ export default function ContactForm({ serviceOptions = [] }) {
         throw new Error(data.error || "Something went wrong. Please try again.");
       }
       setState("done");
-      setV({ ...EMPTY, service: serviceOptions[0] || "" });
+      setV({ ...EMPTY, service: serviceOptions[0]?.label || "" });
     } catch (err) {
       setServerMsg(err.message || "Something went wrong. Please try again.");
       setState("error");
@@ -100,7 +101,7 @@ export default function ContactForm({ serviceOptions = [] }) {
         {field("email", "Email *", { type: "email", autoComplete: "email", inputMode: "email", maxLength: 200 })}
       </div>
       {field("phone", "Phone / WhatsApp", { type: "tel", autoComplete: "tel", inputMode: "tel", maxLength: 40, placeholder: "+91 …" })}
-      {field("service", "I'm interested in", { children: serviceOptions.map((o) => <option key={o} value={o}>{o}</option>) }, "select")}
+      {field("service", "I'm interested in", { children: serviceOptions.map((o) => <option key={o.name} value={o.label}>{o.label}</option>) }, "select")}
       {field("message", "Tell us about your project *", { rows: 5, maxLength: 4000, placeholder: "What do you need, and by when?" }, "textarea")}
 
       {/* Honeypot: invisible to people, tempting to bots. */}
@@ -114,7 +115,7 @@ export default function ContactForm({ serviceOptions = [] }) {
       <button type="submit" disabled={state === "sending"} className="btn btn-primary btn-lg w-full">
         {state === "sending" ? <><span className="spinner" /> Sending…</> : "Send message"}
       </button>
-      <p className="text-center text-xs text-mute">We use your details only to reply to your enquiry. See our <a href="/privacy" className="underline">privacy policy</a>.</p>
+      <p className="text-center text-xs text-mute">We use your details only to reply to your enquiry. See our <Link href="/privacy" className="underline">privacy policy</Link>.</p>
     </form>
   );
 }

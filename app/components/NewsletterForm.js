@@ -1,23 +1,40 @@
 "use client";
 import { useState } from "react";
 
+const messages = {
+  invalid: "Please enter a valid email address of up to 200 characters.",
+  limited: "Too many attempts. Please wait a few minutes and try again.",
+  failed: "We couldn't confirm your subscription. Please try again.",
+};
+
 export default function NewsletterForm() {
   const [email, setEmail] = useState("");
-  const [status, setStatus] = useState("idle"); // idle | loading | done | invalid
+  const [status, setStatus] = useState("idle");
+  const loading = status === "loading";
 
   const subscribe = async (e) => {
     e.preventDefault();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setStatus("invalid"); return; }
+    if (loading) return;
+    const address = email.trim();
+    if (address.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
+      setStatus("invalid");
+      return;
+    }
     setStatus("loading");
     try {
-      await fetch("/api/newsletter", {
+      const response = await fetch("/api/newsletter", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email: address }),
       });
-    } catch { /* the API is intentionally forgiving */ }
-    setStatus("done");
-    setEmail("");
+      if (response.status === 429) return setStatus("limited");
+      if (response.status === 400) return setStatus("invalid");
+      if (!response.ok || (await response.json())?.ok !== true) return setStatus("failed");
+      setStatus("done");
+      setEmail("");
+    } catch {
+      setStatus("failed");
+    }
   };
 
   if (status === "done") {
@@ -32,20 +49,26 @@ export default function NewsletterForm() {
           id="newsletter-email"
           type="email"
           value={email}
-          onChange={(e) => { setEmail(e.target.value); if (status === "invalid") setStatus("idle"); }}
+          readOnly={loading}
+          aria-invalid={status === "invalid"}
+          aria-describedby={messages[status] ? "newsletter-error" : undefined}
+          onChange={(e) => { setEmail(e.target.value); setStatus("idle"); }}
           placeholder="you@example.com"
           autoComplete="email"
           className="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-[#7b7e86]"
         />
         <button
           type="submit"
-          disabled={status === "loading"}
+          disabled={loading}
+          aria-label={loading ? "Subscribing" : undefined}
           className="inline-flex h-9 shrink-0 items-center justify-center bg-gold px-4 text-sm font-semibold text-ink transition-colors hover:bg-gold-light disabled:opacity-60"
         >
-          {status === "loading" ? <span className="spinner" /> : "Join"}
+          {loading ? <span className="spinner" /> : "Join"}
         </button>
       </div>
-      {status === "invalid" && <p className="field-error" role="alert">Please enter a valid email address.</p>}
+      {messages[status] && (
+        <p id="newsletter-error" className="mt-1.5 text-xs text-gold-light" role="alert">{messages[status]}</p>
+      )}
     </form>
   );
 }

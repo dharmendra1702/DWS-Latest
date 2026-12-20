@@ -13,12 +13,17 @@ import CtaBand from "../../components/CtaBand";
 
 export const revalidate = 300;
 
-export const metadata = pageMeta({
-  title: "Website Pricing — Packages from ₹2,499",
-  description:
-    "Simple, one-time website packages with no subscriptions or hidden charges. Starter, Pro and Business plans from Dharma Web Services. You own everything.",
-  path: "/pricing",
-});
+export async function generateMetadata() {
+  const plans = await getPackages();
+  const from = plans.length ? " from ₹" + Math.min(...plans.map((p) => p.price)).toLocaleString("en-IN") : "";
+  return pageMeta({
+    title: "Website Development Pricing" + from,
+    description: plans.length
+      ? "Compare website development packages" + from + ", see what each includes and request a custom quote from Dharma Web Services."
+      : "Request a custom website development quote from Dharma Web Services. Discuss your project scope, timeline and budget.",
+    path: "/pricing",
+  });
+}
 
 const PRICING_FAQ_Q = [
   "Do I need to pay anything upfront?",
@@ -42,7 +47,7 @@ export default async function PricingPage() {
   return (
     <>
       <JsonLd data={breadcrumbLd([{ name: "Home", path: "/" }, { name: "Pricing", path: "/pricing" }])} />
-      <JsonLd
+      {plans.length > 0 && <JsonLd
         data={{
           "@context": "https://schema.org",
           "@type": "ItemList",
@@ -50,10 +55,15 @@ export default async function PricingPage() {
           itemListElement: plans.map((p, i) => ({
             "@type": "ListItem",
             position: i + 1,
-            item: { "@type": "Offer", name: p.name, description: p.desc, price: String(p.price), priceCurrency: "INR" },
+            item: {
+              "@type": "Offer", name: p.name, description: p.desc,
+              ...(p.startingAt
+                ? { priceSpecification: { "@type": "PriceSpecification", minPrice: p.price, priceCurrency: "INR" } }
+                : { price: p.price, priceCurrency: "INR" }),
+            },
           })),
         }}
-      />
+      />}
       <PageHero
         eyebrow="Pricing"
         title={<>Simple, <em>transparent</em> pricing.</>}
@@ -83,7 +93,7 @@ export default async function PricingPage() {
           <h2 className="sr-only">Packages</h2>
           <PackageCards plans={plans} motion="page" />
           <p className="mt-14 text-center text-sm text-mute">
-            Prices are in Indian rupees (INR). Need something that isn&apos;t listed?{" "}
+            {plans.length ? "Prices are in Indian rupees (INR). Need something different?" : "Tell us about your project for tailored pricing."}{" "}
             <Link href="/contact" className="link-underline font-medium text-ink">Ask for a custom quote</Link>.
           </p>
         </div>

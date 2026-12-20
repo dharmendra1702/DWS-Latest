@@ -21,17 +21,23 @@ export default function LeadPopup() {
   const mark = () => { try { sessionStorage.setItem(SEEN, "1"); } catch {} };
   const seen = () => { try { return sessionStorage.getItem(SEEN) === "1"; } catch { return false; } };
   const close = useCallback(() => { setOpen(false); mark(); }, []);
-  const quiet = pathname === "/contact";
+  const quiet = /^\/(contact|applications|privacy|cookies|terms|blog)(\/|$)/.test(pathname);
 
   // Auto-open after 8 s, and on exit intent (desktop only). Once per visit.
   useEffect(() => {
     if (quiet || seen()) return;
-    const show = () => { if (!seen()) { setOpen(true); mark(); } };
+    const show = () => {
+      if (seen() || !window.matchMedia("(hover: hover) and (min-width: 1024px)").matches ||
+          document.visibilityState !== "visible" || document.querySelector("[aria-modal=true]") ||
+          document.activeElement?.matches("input, button, textarea, select, a")) return;
+      setOpen(true);
+      mark();
+    };
     const t = setTimeout(show, 8000);
     const leave = (e) => { if (e.clientY <= 0 && window.matchMedia("(hover:hover)").matches) show(); };
     document.addEventListener("mouseout", leave);
     return () => { clearTimeout(t); document.removeEventListener("mouseout", leave); };
-  }, [quiet]);
+  }, [quiet, pathname]);
 
   // Manual open from header / sticky bar buttons.
   useEffect(() => {
@@ -43,12 +49,13 @@ export default function LeadPopup() {
   // Scroll lock, Esc to close, focus handling.
   useEffect(() => {
     if (!open) return;
+    const trigger = document.activeElement;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const key = (e) => {
       if (e.key === "Escape") close();
       if (e.key === "Tab") {
-        const els = document.querySelectorAll("#lead-popup input, #lead-popup select, #lead-popup button, #lead-popup a");
+        const els = Array.from(document.querySelectorAll("#lead-popup input, #lead-popup select, #lead-popup button, #lead-popup a")).filter((el) => !el.disabled && el.tabIndex >= 0);
         if (!els.length) return;
         const a = els[0], z = els[els.length - 1];
         if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); }
@@ -56,8 +63,13 @@ export default function LeadPopup() {
       }
     };
     window.addEventListener("keydown", key);
-    setTimeout(() => first.current?.focus(), 50);
-    return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", key); };
+    const focus = setTimeout(() => first.current?.focus(), 50);
+    return () => {
+      clearTimeout(focus);
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", key);
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+    };
   }, [open, close]);
 
   const set = (k) => (e) => { setF((p) => ({ ...p, [k]: e.target.value })); setErr(""); };

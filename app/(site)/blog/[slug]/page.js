@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
-import { SITE } from "@/lib/content";
+import { SITE, SERVICES } from "@/lib/content";
 import { getAllPosts, getPost } from "@/lib/blog";
 import { pageMeta, breadcrumbLd } from "@/lib/seo";
 import JsonLd from "../../../components/JsonLd";
@@ -19,7 +19,7 @@ export async function generateMetadata({ params }) {
   if (!p) return {};
   return {
     ...pageMeta({ title: p.title, description: p.description, path: `/blog/${p.slug}`, type: "article" }),
-    authors: [{ name: "Dharmendra" }],
+    authors: [{ name: p.byStudio ? SITE.name : "Dharmendra" }],
   };
 }
 
@@ -49,10 +49,11 @@ export default async function BlogPost({ params }) {
           "@context": "https://schema.org",
           "@type": "BlogPosting",
           headline: post.title,
+          image: `${SITE.url}/opengraph-image`,
           description: post.description,
           datePublished: post.date,
           dateModified: post.updated || post.date,
-          author: { "@type": "Person", name: "Dharmendra", worksFor: { "@type": "Organization", name: SITE.name } },
+          author: post.byStudio ? { "@type": "Organization", name: SITE.name, url: SITE.url } : { "@type": "Person", name: "Dharmendra", worksFor: { "@type": "Organization", name: SITE.name } },
           publisher: { "@type": "Organization", name: SITE.name, logo: { "@type": "ImageObject", url: `${SITE.url}/logo.png` } },
           mainEntityOfPage: `${SITE.url}/blog/${post.slug}`,
         }}
@@ -63,7 +64,7 @@ export default async function BlogPost({ params }) {
         crumbs={[{ label: "Blog", href: "/blog" }, { label: post.title }]}
       >
         <p className="text-sm text-mute">
-          By Dharmendra, Dharma Web Services · <time dateTime={post.date}>{fmt(post.date)}</time> · {post.readMinutes} min read
+          By {post.byStudio ? SITE.name : "Dharmendra, Dharma Web Services"} · <time dateTime={post.date}>{fmt(post.date)}</time> · {post.readMinutes} min read
         </p>
       </PageHero>
 
@@ -72,6 +73,12 @@ export default async function BlogPost({ params }) {
           <div className="prose-dws blog">
             <p className="!text-[1.15rem] !text-ink">{post.description}</p>
             {post.body.map((b, i) => <Block key={i} b={b} />)}
+            <p>
+              {post.slug === "how-much-does-a-website-cost-in-india" && <Link href="/pricing">Compare current website packages</Link>}
+              {SERVICES.filter((s) => s.planning.guide === post.slug || s.slug === post.service).map((s) => (
+                <Link key={s.slug} href={`/services/${s.slug}`} className="block mt-3">Explore {s.title}</Link>
+              ))}
+            </p>
           </div>
           <div className="card mt-14 flex flex-col items-start justify-between gap-5 p-7 sm:flex-row sm:items-center">
             <div>

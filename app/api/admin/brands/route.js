@@ -52,7 +52,7 @@ async function enforceSingleHero(supabase, row) {
 function failure(error) {
   if (isMissingSchema(error))
     return NextResponse.json({ error: MIGRATION_HINT, migration: true }, { status: 500 });
-  return NextResponse.json({ error: error.message }, { status: 500 });
+  return NextResponse.json({ error: "Could not complete the project request." }, { status: 500 });
 }
 
 // Adds read-only helpers for the Vault list: the page address, whether a project page exists,
@@ -60,7 +60,7 @@ function failure(error) {
 function decorate(row) {
   const slug = slugify(row.name);
   const d = WORK_DEFAULTS[slug] || {};
-  const hasPage = !!((row.summary || "").trim() || d.summary || sanitizeBlocks(row.blocks).length);
+  const hasPage = !!((row.summary || "").trim() || d.summary || row.case_study?.trim() || sanitizeBlocks(row.blocks).length);
   return {
     ...row,
     _slug: slug,
@@ -81,7 +81,7 @@ export async function GET() {
     .order("display_order");
 
   if (error)
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: "Could not complete the project request." }, { status: 500 });
   return NextResponse.json((data || []).map(decorate));
 }
 
@@ -105,8 +105,8 @@ export async function POST(req) {
     .insert([
       {
         name: body.name.trim().slice(0, 120),
-        logo_url: body.logo_url ?? null,
-        website_url: body.website_url ?? null,
+        logo_url: clipOrNull(body.logo_url, 1000) || "",
+        website_url: clipOrNull(body.website_url, 1000) || "",
         active: body.active ?? true,
         display_order: Number.isFinite(Number(body.display_order)) ? Number(body.display_order) : 0,
         ...workFields(body, { omitEmpty: true }),
@@ -198,7 +198,7 @@ export async function DELETE(req) {
 
   const { error } = await supabase.from("brands").delete().eq("id", id);
   if (error)
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: "Could not complete the project request." }, { status: 500 });
   refreshSite();
   return NextResponse.json({ ok: true });
 }

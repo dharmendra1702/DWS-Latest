@@ -9,7 +9,7 @@ import ContactForm from "../../components/ContactForm";
 export const revalidate = 300;
 
 export const metadata = pageMeta({
-  title: "Contact — Start Your Project",
+  title: "Contact Our Web Development Studio in Bangalore",
   description:
     "Tell Dharma Web Services about your website or web app. Message us on WhatsApp, email or use the form — we reply with a clear plan, timeline and price.",
   path: "/contact",
@@ -32,7 +32,7 @@ export default async function ContactPage() {
       <PageHero
         eyebrow="Contact"
         title={<>Let&apos;s build <em>something great.</em></>}
-        intro="Tell us what you have in mind. We reply with a clear plan, timeline and price — no obligation."
+        intro="Talk to our Bangalore studio about a business website, online store or custom app. Share your goals and we’ll reply with a plan, timeline and price."
         crumbs={[{ label: "Contact" }]}
       />
 

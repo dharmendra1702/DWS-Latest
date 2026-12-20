@@ -16,10 +16,10 @@ export async function POST(req) {
 
     if (!authConfigured) {
       console.error("Login blocked: JWT_SECRET is missing or too short (min 16 characters).");
-      return NextResponse.json({ error: "Server is not configured: set JWT_SECRET in the environment." }, { status: 500 });
+      return NextResponse.json({ error: "Login temporarily unavailable." }, { status: 500 });
     }
 
-    const { password } = await req.json();
+    const password = (await req.json().catch(() => null))?.password;
     const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 
     // Constant-time comparison of equal-length sha256 digests

@@ -1,11 +1,15 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
 import { Plus, Pencil, Trash2, Smartphone, Upload, X, ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
+import { inspectApk } from "@/lib/apk";
+import dynamic from "next/dynamic";
 import { createClient } from "@supabase/supabase-js";
 import {
   adminFetch, api, LoadingState, EmptyState, ErrorState, Modal, ModalHeader, Switch, FOCUS,
 } from "./ui";
 import { APP_PLATFORMS, APP_STATUSES } from "@/lib/content";
+
+const ReleaseEditor = dynamic(() => import("./ReleaseEditor"), { loading: () => <LoadingState /> });
 
 /* ── Applications tab ─────────────────────────────────────────────────────────
    Apps you have built. Each one gets a card on /applications and its own page
@@ -91,9 +95,15 @@ function UploadButton({ onFiles, busy, multiple = false, accept = "image/png,ima
 /* APKs are too big for the site's own server, so the browser sends them straight to
    Supabase Storage using a one-time upload link that the server hands out. */
 async function uploadApk(file, label) {
+  let sha256;
+  try {
+    sha256 = await inspectApk(file);
+  } catch (error) {
+    return { error: error.message || "Could not inspect this file." };
+  }
   const r = await api("/api/admin/applications/apk-upload", {
     method: "POST",
-    body: { filename: file.name, size: file.size, label },
+    body: { filename: file.name, size: file.size, label, sha256 },
   });
   if (!r.ok) return { error: r.error };
   try {
@@ -110,12 +120,12 @@ async function uploadApk(file, label) {
   }
 }
 
-function ApkField({ value, onChange, label }) {
-  const [busy, setBusy] = useState(false);
+function ApkField({ value, onChange, label, busy, setBusy }) {
   const [err, setErr] = useState("");
   const [note, setNote] = useState("");
   const pick = async (files) => {
     const file = files[0];
+    if (!file || busy) return;
     setErr(""); setNote("");
     if (!/\.apk$/i.test(file.name)) { setErr("Please choose a file that ends in .apk."); return; }
     if (file.size > 50 * 1024 * 1024) {
@@ -133,7 +143,7 @@ function ApkField({ value, onChange, label }) {
     <div>
       <label htmlFor="app-apk" className="field-label">Android APK (direct download)</label>
       <div className="flex gap-2">
-        <input id="app-apk" type="url" className="admin-input" maxLength={1000} placeholder="Upload an .apk, or paste a download link"
+        <input id="app-apk" disabled={busy} type="url" className="admin-input" maxLength={1000} placeholder="Upload an .apk, or paste a download link"
                value={value} onChange={(e) => { setNote(""); onChange(e.target.value); }} />
         <UploadButton onFiles={pick} busy={busy} accept="*/*">Upload APK</UploadButton>
       </div>
@@ -144,7 +154,7 @@ function ApkField({ value, onChange, label }) {
       {note && <p className="mt-1.5 text-xs text-ok" role="status">{note}</p>}
       {err && <p className="mt-1.5 text-xs text-bad" role="alert">{err}</p>}
       {value && (
-        <button type="button" onClick={() => { setNote(""); onChange(""); }}
+        <button disabled={busy} type="button" onClick={() => { setNote(""); onChange(""); }}
                 className={`mt-1.5 text-xs text-bad underline ${FOCUS}`}>Remove APK link</button>
       )}
     </div>
@@ -243,11 +253,13 @@ function ScreenshotsField({ value, onChange, landscape = false }) {
 }
 
 export default function ApplicationsTab() {
+  const [releaseApp, setReleaseApp] = useState(null);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(null); // null | "new" | application
   const [form, setForm] = useState(EMPTY);
+  const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveErr, setSaveErr] = useState("");
   const [busyId, setBusyId] = useState(null);
@@ -274,11 +286,11 @@ export default function ApplicationsTab() {
     });
     setSaveErr(""); setEditing(a);
   };
-  const close = () => { setEditing(null); setSaveErr(""); };
+  const close = () => { if (uploading || saving) return; setEditing(null); setSaveErr(""); };
 
   const save = async (e) => {
     e.preventDefault();
-    if (saving) return;
+    if (saving || uploading) return;
     setSaving(true); setSaveErr("");
     const body = { ...form, display_order: Number(form.display_order) || 0 };
     const isNew = editing === "new";
@@ -315,6 +327,7 @@ export default function ApplicationsTab() {
         </button>
       </div>
 
+      {releaseApp && <ReleaseEditor app={releaseApp} onClose={() => setReleaseApp(null)} />}
       {editing && (
         <Modal onClose={close} maxWidth="max-w-2xl" label={editing === "new" ? "Add application" : "Edit application"}>
           <ModalHeader title={editing === "new" ? "Add Application" : "Edit Application"} onClose={close} />
@@ -361,7 +374,7 @@ export default function ApplicationsTab() {
             <IconField value={form.icon_url} onChange={(v) => set("icon_url", v)} />
             <ScreenshotsField value={form.screenshots} onChange={(v) => set("screenshots", v)} landscape={form.platform === "Web" || form.platform === "Desktop"} />
 
-            <ApkField value={form.apk_url} onChange={(v) => set("apk_url", v)} label={form.slug.trim() || form.name.trim()} />
+            <ApkField busy={uploading} setBusy={setUploading} value={form.apk_url} onChange={(v) => set("apk_url", v)} label={form.slug.trim() || form.name.trim()} />
             <div>
               <label htmlFor="app-play" className="field-label">Google Play link</label>
               <input id="app-play" type="url" className="admin-input" maxLength={1000} placeholder="https://play.google.com/store/apps/details?id=…"
@@ -394,7 +407,7 @@ export default function ApplicationsTab() {
             </div>
             {saveErr && <p className="text-bad text-sm bg-sand px-3 py-2 rounded-lg" role="alert">{saveErr}</p>}
             <div className="flex gap-3 pt-1">
-              <button type="submit" disabled={saving}
+              <button type="submit" disabled={saving || uploading}
                       className={`btn btn-primary flex-1 disabled:opacity-60 flex items-center justify-center gap-2 ${FOCUS}`}>
                 {saving ? <><span className="spinner" /> Saving…</> : "Save"}
               </button>
@@ -435,7 +448,8 @@ export default function ApplicationsTab() {
               </div>
               {a.tagline && <p className="text-xs text-mute line-clamp-2">{a.tagline}</p>}
               <p className="text-xs text-mute mt-2 mb-4">{(a.screenshots || []).length} screenshots</p>
-              <div className="flex gap-2 mt-auto">
+              <button type="button" className="btn btn-ghost btn-sm mb-3 mt-auto" onClick={() => setReleaseApp(a)}>Releases &amp; privacy</button>
+              <div className="flex flex-wrap gap-2">
                 <button onClick={() => openEdit(a)}
                         className={`btn btn-ghost btn-sm flex-1 inline-flex items-center justify-center gap-1 ${FOCUS}`}>
                   <Pencil size={12} aria-hidden="true" /> Edit

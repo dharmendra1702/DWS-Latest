@@ -36,6 +36,7 @@ export default async function WorkPage() {
       <section className="section" aria-label="Projects">
         <div className="container-x">
           <h2 className="sr-only">Projects</h2>
+          {!cards.length && <p className="text-center">Contact us for examples of work relevant to your project.</p>}
           <div className={`grid gap-6 md:grid-cols-2 ${cols}`}>
             {withVisual.map((w, i) => <WorkCard key={w.id} w={w} motion="page" index={i} priority={i === 0} />)}
           </div>

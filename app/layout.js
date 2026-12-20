@@ -21,13 +21,16 @@ const display = localFont({
 });
 
 const DESCRIPTION =
-  "Dharma Web Services builds fast, premium websites, online stores and web apps for growing businesses. Packages from ₹2,499, delivered in 7–14 days.";
+  "Dharma Web Services designs business websites, online stores and custom web applications in Bangalore, India.";
 
 export const metadata = {
   metadataBase: new URL(SITE.url),
   title: { default: "Dharma Web Services | Premium Website Development in Bangalore", template: "%s | Dharma Web Services" },
   description: DESCRIPTION,
   applicationName: SITE.name,
+  ...(process.env.GOOGLE_SITE_VERIFICATION && {
+    verification: { google: process.env.GOOGLE_SITE_VERIFICATION.trim() },
+  }),
   alternates: { canonical: "/" },
   openGraph: {
     title: "Dharma Web Services | Premium Website Development",

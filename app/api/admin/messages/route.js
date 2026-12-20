@@ -1,3 +1,4 @@
+import { allRecords } from "@/lib/all-records";
 import { NextResponse } from "next/server";
 import { getAdminSession } from "../../../../lib/auth";
 import { getServiceClient } from "../../../../lib/supabase";
@@ -14,19 +15,16 @@ const STATUSES = ["unread", "read", "replied"];
 function failure(error) {
   if (isMissingSchema(error))
     return NextResponse.json({ error: MIGRATION_HINT, migration: true }, { status: 500 });
-  return NextResponse.json({ error: error.message }, { status: 500 });
+  return NextResponse.json({ error: "Could not complete the message request." }, { status: 500 });
 }
 
 export async function GET() {
   const supabase = await auth();
   if (!supabase) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { data, error } = await supabase
-    .from("messages")
-    .select("*")
-    .order("created_at", { ascending: false });
+  const { data, error } = await allRecords((options) => supabase.from("messages").select("*", options));
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: "Could not complete the message request." }, { status: 500 });
   return NextResponse.json(data);
 }
 
@@ -71,6 +69,6 @@ export async function DELETE(req) {
   if (!body?.id) return NextResponse.json({ error: "id is required" }, { status: 400 });
 
   const { error } = await supabase.from("messages").delete().eq("id", body.id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: "Could not complete the message request." }, { status: 500 });
   return NextResponse.json({ ok: true });
 }

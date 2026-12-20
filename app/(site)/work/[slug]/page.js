@@ -2,6 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { projectWalkthroughs } from "@/lib/project-walkthroughs";
+import { SERVICES, SITE } from "@/lib/content";
 import { getWork, getWorkBySlug } from "@/lib/data";
 import { pageMeta, breadcrumbLd } from "@/lib/seo";
 import JsonLd from "../../../components/JsonLd";
@@ -24,8 +26,9 @@ export async function generateMetadata({ params }) {
   const firstText = w.blocks.find((b) => b.type === "text" && b.body)?.body || "";
   return pageMeta({
     title: `${w.name} — ${w.category || "Project"} Case Study`,
-    description: (w.summary || firstText || `${w.name}, a website built by Dharma Web Services.`).slice(0, 158),
+    description: (w.summary || firstText || w.caseStudy || `${w.name}, a website built by Dharma Web Services.`).slice(0, 158),
     path: `/work/${w.slug}`,
+    images: w.image ? [{ url: w.image, alt: `${w.name} project preview` }] : undefined,
   });
 }
 
@@ -33,13 +36,22 @@ export default async function CaseStudy({ params }) {
   const { slug } = await params;
   const [w, all] = await Promise.all([getWorkBySlug(slug), getWork()]);
   if (!w || !w.hasCase) notFound();
+  const service = SERVICES.find((s) => s.planning.projects.includes(w.slug));
   const more = all.filter((x) => x.hasCase && x.image && x.showCard && x.slug !== w.slug).slice(0, 3);
   const { lead, rest } = splitBlocks(w.blocks);
+  const walkthrough = !w.caseStudy && !w.blocks.length ? projectWalkthroughs[w.slug] : null;
   const paragraphs = w.caseStudy ? w.caseStudy.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean) : [];
 
   return (
     <>
       <JsonLd data={breadcrumbLd([{ name: "Home", path: "/" }, { name: "Work", path: "/work" }, { name: w.name, path: `/work/${w.slug}` }])} />
+      <JsonLd data={{
+        "@context": "https://schema.org", "@type": "CreativeWork",
+        name: w.name, description: w.summary || undefined,
+        url: `${SITE.url}/work/${w.slug}`,
+        image: w.image ? new URL(w.image, SITE.url).href : undefined,
+        creator: { "@type": "Organization", name: SITE.name, url: SITE.url },
+      }} />
       <PageHero
         eyebrow={w.category || "Project"}
         title={w.name}
@@ -65,11 +77,25 @@ export default async function CaseStudy({ params }) {
 
           <div className="mt-14 grid gap-12 lg:grid-cols-12">
             <div className="prose-dws blog lg:col-span-8">
-              <h2 className="!mt-0">About the project</h2>
-              {w.summary && <p>{w.summary}</p>}
-              {w.result && (<><h2>Result</h2><p>{w.result}</p></>)}
+              {walkthrough ? (
+                <>
+                  <h2 className="!mt-0">How the site works</h2>
+                  {walkthrough.map(([title, text], index) => (
+                    <section key={title} className="mt-7 border-t border-line pt-6">
+                      <h3 className="!mt-0"><span className="mr-3 text-gold-ink" aria-hidden="true">0{index + 1}</span>{title}</h3>
+                      <p>{text}</p>
+                    </section>
+                  ))}
+                </>
+              ) : (
+                <>
+                  <h2 className="!mt-0">About the project</h2>
+                  {!paragraphs.length && !w.blocks.length && <p>{w.summary}</p>}
+                </>
+              )}
               {paragraphs.map((p) => <p key={p.slice(0, 40)}>{p}</p>)}
               <LeadBlocks blocks={lead} />
+              {w.result && (<><h2>Result</h2><p>{w.result}</p></>)}
             </div>
             <aside className="lg:sticky lg:top-28 lg:col-span-4 lg:self-start">
               <div className="card p-7 text-sm">
@@ -91,6 +117,7 @@ export default async function CaseStudy({ params }) {
                     </div>
                   )}
                 </dl>
+                {service && <Link className="link-underline mt-6 inline-block" href={`/services/${service.slug}`}>{service.heading}</Link>}
                 <Link href="/contact" className="btn btn-primary mt-7 w-full">Start a similar project <ArrowRight size={16} className="arrow" aria-hidden="true" /></Link>
               </div>
             </aside>
