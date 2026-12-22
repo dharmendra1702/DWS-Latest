@@ -39,7 +39,11 @@ export default async function BlogPost({ params }) {
   const { slug } = await params;
   const post = getPost(slug);
   if (!post) notFound();
-  const related = getAllPosts().filter((p) => p.slug !== post.slug).slice(0, 2);
+  const services = SERVICES.filter((s) => s.planning.guide === post.slug || s.slug === post.service);
+  const service = post.service;
+  const relevant = (p) => services.some((s) => s.slug === p.service || s.planning.guide === p.slug);
+  const related = getAllPosts().filter((p) => p.slug !== post.slug)
+    .sort((a, b) => Number(relevant(b)) - Number(relevant(a))).slice(0, 2);
 
   return (
     <>
@@ -75,7 +79,7 @@ export default async function BlogPost({ params }) {
             {post.body.map((b, i) => <Block key={i} b={b} />)}
             <p>
               {post.slug === "how-much-does-a-website-cost-in-india" && <Link href="/pricing">Compare current website packages</Link>}
-              {SERVICES.filter((s) => s.planning.guide === post.slug || s.slug === post.service).map((s) => (
+              {services.map((s) => (
                 <Link key={s.slug} href={`/services/${s.slug}`} className="block mt-3">Explore {s.title}</Link>
               ))}
             </p>
@@ -85,7 +89,7 @@ export default async function BlogPost({ params }) {
               <p className="font-display text-[1.5rem] text-ink">Need a hand with your website?</p>
               <p className="mt-1 text-sm text-ink-2">Tell us about your project and we&apos;ll reply with a clear plan.</p>
             </div>
-            <Link href="/contact" className="btn btn-primary shrink-0">Get in touch <ArrowRight size={16} className="arrow" aria-hidden="true" /></Link>
+            <Link href={service ? `/contact?service=${service}` : "/contact"} className="btn btn-primary shrink-0">Get in touch <ArrowRight size={16} className="arrow" aria-hidden="true" /></Link>
           </div>
         </div>
       </article>
@@ -105,7 +109,7 @@ export default async function BlogPost({ params }) {
           </div>
         </section>
       )}
-      <CtaBand />
+      <CtaBand service={service} />
     </>
   );
 }

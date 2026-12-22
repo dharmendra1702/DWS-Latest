@@ -58,13 +58,14 @@ export default async function Home() {
       <section className="hero-glow studio-hero relative overflow-hidden">
         <div className="container-x relative z-10 grid items-center gap-9 pb-12 pt-12 sm:pb-20 sm:pt-20 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-7">
-            <p className="eyebrow">Web design studio · Bangalore, India</p>
+            <p className="eyebrow">Dharma Web Services · Design &amp; development</p>
             <h1 className="display-xl mt-6">
-              Websites that <em className="block">earn their keep.</em>
+              Websites for <em className="block">Bangalore businesses.</em>
             </h1>
             <p className="lede mt-8 max-w-xl">
-              We design business websites, online stores and custom web apps in Bangalore.
-              See our <Link prefetch={false} href="/pricing" className="link-underline">website packages</Link> or tell us what you need.
+              Help customers request a quote, book a service or place an order.
+              We design and build business websites, online stores and custom web apps.
+              Compare our <Link prefetch={false} href="/pricing" className="link-underline">website packages</Link>.
             </p>
             <div className="mt-10 flex flex-col gap-3 sm:flex-row">
               <Link href="/contact" prefetch={false} className="btn btn-gold btn-lg">

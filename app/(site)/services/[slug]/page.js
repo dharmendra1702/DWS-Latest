@@ -33,8 +33,9 @@ export default async function ServicePage({ params }) {
   const { slug } = await params;
   const s = SERVICES.find((x) => x.slug === slug);
   if (!s) notFound();
+  const care = s.slug === "seo-and-maintenance";
   const [plans, projects] = await Promise.all([
-    s.slug === "seo-and-maintenance" ? [] : getPackages(),
+    care ? [] : getPackages(),
     s.planning.projects.length ? getWork() : [],
   ]);
   const business = plans.find((p) => p.startingAt);
@@ -75,10 +76,37 @@ export default async function ServicePage({ params }) {
         crumbs={[{ label: "Services", href: "/services" }, { label: s.title }]}
       >
         <div className="flex flex-col gap-3 sm:flex-row">
-          <Link href="/contact" className="btn btn-primary btn-lg">Get a quote <ArrowRight size={17} className="arrow" aria-hidden="true" /></Link>
-          <Link href="/work" className="btn btn-ghost btn-lg">See our work</Link>
+          <Link href={`/contact?service=${s.slug}`} className="btn btn-primary btn-lg">
+            {care ? "Discuss maintenance" : "Get a quote"} <ArrowRight size={17} className="arrow" aria-hidden="true" />
+          </Link>
+          {care ? (
+            <Link href="/contact?service=seo-audit" className="btn btn-ghost btn-lg">Request an SEO audit</Link>
+          ) : (
+            <Link href="/work" className="btn btn-ghost btn-lg">See our work</Link>
+          )}
         </div>
       </PageHero>
+
+      {care && (
+        <section className="section-tight border-b border-line bg-sand" aria-label="Support options">
+          <div className="container-x grid gap-9 md:grid-cols-2 md:gap-16">
+            <div>
+              <p className="eyebrow">Repairs and ongoing care</p>
+              <h2 className="display-md mt-4">Something stopped working?</h2>
+              <p className="mt-4">If a customer fills in your form but the enquiry never arrives, the fault could be in the form, the website or email delivery. Send the public page link and tell us what you expected to happen.</p>
+              <p className="mt-3">A broken form may need a single repair. For regular edits, backups and updates, tell us what changes each month so we can quote for ongoing support.</p>
+              <Link className="link-underline mt-5 inline-block" href="/contact?service=seo-and-maintenance">Describe a website issue</Link>
+            </div>
+            <div>
+              <p className="eyebrow">Technical SEO audit</p>
+              <h2 className="display-md mt-4">Customers can’t find a page?</h2>
+              <p className="mt-4">Share the URL and what customers would search for. We review how search engines reach the page, how it loads on a phone and which issues to address first.</p>
+              <p className="mt-3"><strong>Example finding.</strong> A service link points to a removed page. The report identifies the broken link, suggests the current destination and explains how to check the repair. We agree on any implementation work before starting.</p>
+              <Link className="link-underline mt-5 inline-block" href="/contact?service=seo-audit">Ask for a site review</Link>
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className="section" aria-labelledby="incl-h">
         <div className="container-x grid gap-12 lg:grid-cols-12">
@@ -111,7 +139,7 @@ export default async function ServicePage({ params }) {
               ))}
               {extraGuide && <li><Link className="link-underline" href={`/blog/${extraGuide.slug}`}>{extraGuide.title}</Link></li>}
               {guide && <li><Link className="link-underline" href={`/blog/${guide.slug}`}>{guide.title}</Link></li>}
-              {from == null && <li><Link className="link-underline" href="/pricing">Compare website packages</Link></li>}
+              {!care && from == null && <li><Link className="link-underline" href="/pricing">Compare website packages</Link></li>}
             </ul>
           </div>
         </div>
@@ -126,7 +154,11 @@ export default async function ServicePage({ params }) {
                 {s.slug === "business-websites" ? "Website packages start at" : "Business package starts at"}{" "}
                 <em>₹{from.toLocaleString("en-IN")}</em>
               </h2>
-              <p className="mt-2 text-ink-2">One-time payment, no subscriptions. Final price depends on scope.</p>
+              <p className="mt-2 text-ink-2">{s.slug === "online-stores"
+                ? "Your store quote depends on the catalogue, checkout and delivery rules. Payment provider fees are separate."
+                : s.slug === "web-apps"
+                  ? "This is a package starting price. We quote your app after reviewing roles, screens and integrations."
+                  : "The final quote depends on your pages, content and features."}</p>
             </div>
             <Link href="/pricing" className="btn btn-primary btn-lg shrink-0">See packages <ArrowRight size={17} className="arrow" aria-hidden="true" /></Link>
           </div>
@@ -155,7 +187,10 @@ export default async function ServicePage({ params }) {
           </ul>
         </div>
       </section>
-      <CtaBand />
+      {care ? (
+        <CtaBand service={s.slug} title={<>Need help with <em>your site?</em></>} action="Discuss a repair"
+          text="Send the public URL and a short description of the issue. Please leave out passwords and customer details." />
+      ) : <CtaBand service={s.slug} />}
     </>
   );
 }

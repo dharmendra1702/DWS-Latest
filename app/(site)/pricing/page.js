@@ -34,7 +34,7 @@ const PRICING_FAQ_Q = [
 ];
 
 const GLANCE = [
-  { Icon: BadgeCheck, title: "One-time payment", text: "No subscriptions and no hidden charges." },
+  { Icon: BadgeCheck, title: "One-time build fee", text: "Ask about domain renewal, hosting and any ongoing support separately." },
   { Icon: KeyRound, title: "You own everything", text: "The website and its code are yours." },
   { Icon: Smartphone, title: "Mobile responsive", text: "Looks right on phones, tablets and desktops." },
   { Icon: CalendarClock, title: "Delivered in 7–14 days", text: "A clear timeline, agreed before we start." },
@@ -66,8 +66,8 @@ export default async function PricingPage() {
       />}
       <PageHero
         eyebrow="Pricing"
-        title={<>Simple, <em>transparent</em> pricing.</>}
-        intro="One-time payment. No subscriptions. No hidden charges. You own everything we build."
+        title={<>Website development <em>packages</em></>}
+        intro="Compare one-time build fees for your project. The right choice depends on what customers need to do and what your team needs to manage."
         crumbs={[{ label: "Pricing" }]}
       />
 
@@ -96,6 +96,31 @@ export default async function PricingPage() {
             {plans.length ? "Prices are in Indian rupees (INR). Need something different?" : "Tell us about your project for tailored pricing."}{" "}
             <Link href="/contact" className="link-underline font-medium text-ink">Ask for a custom quote</Link>.
           </p>
+        </div>
+      </section>
+
+      <section className="section-tight border-t border-line" aria-labelledby="compare-h">
+        <div className="container-x grid gap-9 lg:grid-cols-12">
+          <div className="lg:col-span-5">
+            <p className="eyebrow">Compare the scope</p>
+            <h2 id="compare-h" className="display-md mt-4">What should visitors <em>be able to do?</em></h2>
+            <p className="mt-5">For a first-year budget, add the build fee, domain and hosting, then allow for any paid tools, payment processing and ongoing updates.</p>
+            <Link className="link-underline mt-5 inline-block" href="/blog/how-much-does-a-website-cost-in-india">See how to compare two quotes</Link>
+          </div>
+          <dl className="divide-y divide-line border-y border-line lg:col-span-7">
+            <div className="py-6">
+              <dt><Link className="link-underline font-semibold" href="/services/business-websites">Request a quote</Link></dt>
+              <dd className="mt-2">One offer may need just a landing page and a form. A builder with several projects may need a gallery, service pages and a quote form. A public site can do this without customer accounts.</dd>
+            </div>
+            <div className="py-6">
+              <dt><Link className="link-underline font-semibold" href="/services/online-stores">Place and pay for an order</Link></dt>
+              <dd className="mt-2">List your products, variants and delivery rules. Include the time needed to upload products and set up checkout when comparing store quotes.</dd>
+            </div>
+            <div className="py-6">
+              <dt><Link className="link-underline font-semibold" href="/services/web-apps">Sign in and manage work</Link></dt>
+              <dd className="mt-2">A staff dashboard needs accounts, permissions and a database. {plans.some((plan) => plan.startingAt) && "Use the Business starting price as a reference. "}The final estimate depends on the tasks and integrations you need.</dd>
+            </div>
+          </dl>
         </div>
       </section>
 

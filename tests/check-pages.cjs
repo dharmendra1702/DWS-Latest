@@ -27,6 +27,18 @@ for (const u of urls) {
   assert.equal((html.match(/<h1\b/g) || []).length, 1, route + " main heading");
   assert(!/name="robots" content="[^"]*noindex/.test(html), route + " indexing");
   assert(html.includes('property="og:image"'), route + " sharing image");
+  if (route.startsWith("/services/")) {
+    const slug = route.split("/").pop();
+    assert(html.includes(`href="/contact?service=${slug}"`), route + " enquiry link");
+    if (slug === "seo-and-maintenance") {
+      assert(html.includes('href="/contact?service=seo-audit"'), "Audit enquiry");
+      assert(html.includes('href="/blog/website-maintenance-checklist"'), "Maintenance guide");
+    }
+  }
+  if (route === "/contact") {
+    assert(html.includes("Custom / Not sure"), "Neutral contact choice");
+    assert(html.includes("Technical SEO audit"), "Audit choice");
+  }
   for (const link of html.matchAll(/<a\b[^>]* href="(\/[^"? #]*)/g)) {
     assert(paths.has(link[1]), route + " links to " + link[1]);
   }

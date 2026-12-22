@@ -2,8 +2,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { SITE } from "@/lib/content";
+import { enquiryTopics } from "@/lib/enquiries";
 
-const NEEDS = ["Business website", "Online store", "Web app / dashboard", "SEO & maintenance", "Not sure yet"];
+const NEEDS = [...enquiryTopics.map((item) => item.label), "Not sure yet"];
 const TIMES = ["Any time", "Morning (9–12)", "Afternoon (12–4)", "Evening (4–8)"];
 const SEEN = "dws_popup_seen";
 
@@ -14,7 +15,8 @@ export default function LeadPopup() {
   const [open, setOpen] = useState(false);
   const [state, setState] = useState("idle"); // idle | sending | done
   const [err, setErr] = useState("");
-  const [f, setF] = useState({ name: "", phone: "", service: NEEDS[0], when: TIMES[0], website: "" });
+  const [f, setF] = useState({ name: "", phone: "", service: "", when: TIMES[0], website: "" });
+  const service = f.service || enquiryTopics.find((item) => pathname === `/services/${item.slug}`)?.label || "Not sure yet";
   const first = useRef(null);
   const last = useRef(null);
 
@@ -84,7 +86,7 @@ export default function LeadPopup() {
       const r = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...f, source: "popup" }),
+        body: JSON.stringify({ ...f, service, source: "popup" }),
       });
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Something went wrong.");
       setState("done");
@@ -127,7 +129,7 @@ export default function LeadPopup() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="sr-only" htmlFor="pp-need">What do you need?</label>
-                  <select id="pp-need" className="field" value={f.service} onChange={set("service")}>{NEEDS.map((n) => <option key={n}>{n}</option>)}</select>
+                  <select id="pp-need" className="field" value={service} onChange={set("service")}>{NEEDS.map((n) => <option key={n}>{n}</option>)}</select>
                 </div>
                 <div>
                   <label className="sr-only" htmlFor="pp-when">Best time to call</label>

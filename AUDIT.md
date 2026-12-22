@@ -1,3 +1,21 @@
+# DWS service enquiries and search review · 22 December 2026
+
+The owner approved local Phase 2 implementation. The following changes build on the December 20 release. The existing database stayed disconnected. No migration, new subscription, live submission, commit, push or deployment was performed.
+
+| ID | Previous behaviour | Decision and files | Verification |
+|---|---|---|---|
+| DWS-065 | General enquiries inherited the first package | ContactForm, LeadPopup, CtaBand and lib/enquiries.js preserve service intent and exact pricing links. General enquiries use a neutral choice. | All service links, audit submission to a mock, package selection and mobile popup checked |
+| DWS-066 | Repair and audit requests shared a generic action | The existing SEO and maintenance service page now explains both scopes and has separate actions. | Links, canonical URL and guide checked |
+| DWS-067 | Homepage headline did not name the local audience | Revised homepage copy with Bangalore and concrete customer actions. Existing hero selection stays in place. | Verified the local Kaivalya hero |
+| DWS-068 | Package cards lacked a comparison by customer task | Pricing page now compares enquiries, checkout and login workflows. Prices still come from active plans. | Business link verified with ₹19,999 fixture |
+| DWS-069 | Brief project examples | Expanded Kaivalya Builders and SSD Nursery in lib/project-walkthroughs.js. Existing custom project copy takes priority. | Both case links tested with sample content |
+| DWS-070 | Articles could direct unrelated queries to the same form | Added an enquiry troubleshooting guide, expanded the cost guide, prioritized related articles and passed known services through project and article links. | Service and article links checked |
+| DWS-071 | No offline comparison for two export periods | Added tools/search-review.html with separate optional qualified lead counts. | Sample page and query CSVs, missing rows, mismatched report types and mobile width checked |
+
+The isolated production build and lint passed. All 20 regression tests passed. The local build included a sample SSD Nursery record. Its 29 sitemap pages passed the generated HTML checks and had no horizontal overflow in Chrome at 360, 768 and 1366 pixels. The live project and app list may differ. Real search and enquiry changes require comparable post-release data. The previously reported 404 remains unidentified.
+
+---
+
 # DWS release review · 20 December 2026
 
 ## Scope and decisions

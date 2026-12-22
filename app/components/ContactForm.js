@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { enquiryChoice, enquiryTopics } from "@/lib/enquiries";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const EMPTY = { name: "", email: "", phone: "", service: "", message: "", website: "" };
@@ -15,17 +16,15 @@ function validate(v) {
 }
 
 export default function ContactForm({ serviceOptions = [] }) {
-  const [v, setV] = useState({ ...EMPTY, service: serviceOptions[0]?.label || "" });
+  const [v, setV] = useState({ ...EMPTY, service: enquiryChoice(new URLSearchParams(), serviceOptions) });
+  const topic = enquiryTopics.find((item) => item.label === v.service);
   const [errors, setErrors] = useState({});
   const [state, setState] = useState("idle"); // idle | sending | done | error
   const [serverMsg, setServerMsg] = useState("");
 
-  // Pre-select a package when arriving from the pricing cards (?plan=Pro).
   useEffect(() => {
-    const plan = new URLSearchParams(window.location.search).get("plan");
-    if (!plan) return;
-    const hit = serviceOptions.find((o) => o.name.trim().toLowerCase() === plan.trim().toLowerCase());
-    if (hit) setV((p) => ({ ...p, service: hit.label }));
+    const service = enquiryChoice(new URLSearchParams(window.location.search), serviceOptions);
+    setV((prev) => ({ ...prev, service }));
   }, [serviceOptions]);
 
   const set = (k) => (e) => {
@@ -55,7 +54,7 @@ export default function ContactForm({ serviceOptions = [] }) {
         throw new Error(data.error || "Something went wrong. Please try again.");
       }
       setState("done");
-      setV({ ...EMPTY, service: serviceOptions[0]?.label || "" });
+      setV({ ...EMPTY, service: v.service });
     } catch (err) {
       setServerMsg(err.message || "Something went wrong. Please try again.");
       setState("error");
@@ -101,8 +100,17 @@ export default function ContactForm({ serviceOptions = [] }) {
         {field("email", "Email *", { type: "email", autoComplete: "email", inputMode: "email", maxLength: 200 })}
       </div>
       {field("phone", "Phone / WhatsApp", { type: "tel", autoComplete: "tel", inputMode: "tel", maxLength: 40, placeholder: "+91 …" })}
-      {field("service", "I'm interested in", { children: serviceOptions.map((o) => <option key={o.name} value={o.label}>{o.label}</option>) }, "select")}
-      {field("message", "Tell us about your project *", { rows: 5, maxLength: 4000, placeholder: "What do you need, and by when?" }, "textarea")}
+      {field("service", "I'm interested in", { children: (
+        <>
+          <optgroup label="Services">
+            {enquiryTopics.map((item) => <option key={item.slug} value={item.label}>{item.label}</option>)}
+          </optgroup>
+          <optgroup label="Packages and custom requests">
+            {serviceOptions.map((o) => <option key={o.name} value={o.label}>{o.label}</option>)}
+          </optgroup>
+        </>
+      ) }, "select")}
+      {field("message", "Tell us about your project *", { rows: 5, maxLength: 4000, placeholder: topic?.prompt || "What do you need, and by when?" }, "textarea")}
 
       {/* Honeypot: invisible to people, tempting to bots. */}
       <div aria-hidden="true" style={{ position: "absolute", left: "-9999px", width: 1, height: 1, overflow: "hidden" }}>

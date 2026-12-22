@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+  <title>DWS · Search performance review</title>
+  <style>
+    * { box-sizing:border-box }
+    body { margin:auto; max-width:1100px; padding:clamp(16px,5vw,56px); color:#172e40; background:#faf8f3; font:16px/1.5 system-ui,sans-serif }
+    header { border-top:4px solid #1c4251; padding-top:18px }
+    small,legend { font-weight:700; color:#086352; letter-spacing:.04em }
+    h1 { font:normal clamp(32px,5vw,48px)/1.12 Georgia,serif; margin:12px 0 }
+    p { max-width:78ch }
+    .periods { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:20px; margin:24px 0 }
+    fieldset { min-width:0; background:white; padding:20px; border:1px solid #bcc9c9 }
+    label { display:block; font-size:14px }
+    input { display:block; width:100%; margin:6px 0 12px; font:inherit; padding:9px; border:1px solid #adbabf; color:inherit }
+    button { font:inherit; background:#18374a; border:0; padding:10px 22px; color:white; cursor:pointer }
+    #error { color:#9a2716 }
+    .scroll { overflow:auto }
+    table { width:100%; border-collapse:collapse; font-size:14px; font-variant-numeric:tabular-nums }
+    td,th { padding:10px; text-align:right; white-space:nowrap; border-bottom:1px solid #c7d2d3 }
+    th { background:#e6efed }
+    th:first-child,td:first-child { text-align:left; white-space:normal; overflow-wrap:anywhere; min-width:180px }
+    @media print { .periods,button { display:none } td,th { white-space:normal } }
+  </style>
+</head>
+<body>
+  <header><small>DHARMA WEB SERVICES &nbsp; / &nbsp; OFFLINE REVIEW</small>
+    <h1>What changed in search?</h1>
+    <p>Choose two English Search Console exports covering equal periods with the same filters. Use Pages.csv for both periods or Queries.csv for both. Files stay in this tab. Closing it clears the comparison.</p>
+  </header>
+  <form>
+    <div class="periods">
+      <fieldset><legend>Before</legend>
+        <label>Earlier CSV<input type="file" accept=".csv" required id="before"></label>
+        <label>Qualified enquiries, if known<input type="number" min="0" step="1" id="leadsBefore"></label>
+      </fieldset>
+      <fieldset><legend>After</legend>
+        <label>Later CSV<input type="file" accept=".csv" required id="after"></label>
+        <label>Qualified enquiries, if known<input type="number" min="0" step="1" id="leadsAfter"></label>
+      </fieldset>
+    </div>
+    <button type="submit">Compare periods</button>
+  </form>
+  <p role="alert" id="error"></p>
+  <section hidden id="results">
+    <p id="summary" role="status"></p>
+    <p>Each pair shows the earlier value → later value. Lower position numbers are better. A dash means the value is unavailable. Sparse query data can hide searches. Enquiries are separate counts with no automatic attribution.</p>
+    <div class="scroll" tabindex="0" aria-label="Search results">
+      <table><thead><tr><th id="dimension"></th><th>Clicks</th><th>Impressions</th><th>CTR</th><th>Avg. position</th></tr></thead><tbody></tbody></table>
+    </div>
+  </section>
+  <script>
+    const get = id => document.getElementById(id);
+
+    // Search Console CSV exports may quote commas and escape double quotes.
+    function parseExport(text) {
+      const rows = new Map();
+      let dimension;
+      for (const line of text.replace(/^\uFEFF/, "").trim().split(/\r?\n/)) {
+        if (!line.trim()) continue;
+        const fields = line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/)
+          .map(value => value.trim().replace(/^"(.*)"$/, "$1").replace(/""/g, '"'));
+        if (!dimension) {
+          dimension = fields[0].toLowerCase().replace(/^top /, "");
+          if (!["pages", "queries"].includes(dimension) ||
+              !/^clicks,impressions,ctr,(average )?position$/i.test(fields.slice(1).join(","))) {
+            throw Error("Use a single-period English Pages.csv or Queries.csv export.");
+          }
+          continue;
+        }
+        const [key, clicks, impressions, , position] = fields;
+        const counts = [clicks, impressions].map(value => Number(value?.replace(/,/g, "") || NaN));
+        const rank = !position || /^(?:-|—|n\/a)$/i.test(position) ? null : Number(position);
+        if (fields.length !== 5 || !key || rows.has(key) ||
+            counts.some(n => !Number.isSafeInteger(n) || n < 0) ||
+            (rank !== null && (!Number.isFinite(rank) || rank <= 0))) {
+          throw Error("Check for duplicate rows or invalid values in the CSV.");
+        }
+        const ctr = counts[1] ? (counts[0] * 100 / counts[1]).toFixed(2) + "%" : null;
+        rows.set(key, [...counts, ctr, rank]);
+      }
+      if (!rows.size) throw Error("The export contains no results.");
+      return { dimension, rows };
+    }
+
+    const pair = (a, b) => (a ?? "—") + " → " + (b ?? "—");
+    const form = document.querySelector("form");
+    form.oninput = () => { get("results").hidden = true; get("error").textContent = ""; };
+    form.onsubmit = async event => {
+      event.preventDefault();
+      form.oninput();
+      try {
+        const [before, after] = await Promise.all(["before", "after"].map(async id =>
+          parseExport(await get(id).files[0].text())));
+        if (before.dimension !== after.dimension) throw Error("Select two page reports or two query reports.");
+        const keys = new Set([...before.rows.keys(), ...after.rows.keys()]);
+        const impressions = key => after.rows.get(key)?.[1] ?? -1;
+        const body = document.querySelector("tbody");
+        body.replaceChildren();
+        for (const key of [...keys].sort((a, b) => impressions(b) - impressions(a))) {
+          const row = body.insertRow();
+          row.insertCell().textContent = key;
+          for (let i = 0; i < 4; i++) {
+            row.insertCell().textContent = pair(before.rows.get(key)?.[i], after.rows.get(key)?.[i]);
+          }
+        }
+        const leads = pair(get("leadsBefore").value || null, get("leadsAfter").value || null);
+        get("dimension").textContent = before.dimension === "pages" ? "Page" : "Query";
+        get("summary").textContent = keys.size + " " + before.dimension + " across both exports. Qualified enquiries " + leads;
+        get("results").hidden = false;
+      } catch (err) {
+        get("error").textContent = err.message;
+      }
+    };
+  </script>
+</body>
+</html>

@@ -22,6 +22,7 @@ function load(file, mocks = {}, env = {}) {
 
 const pricing = load("lib/pricing.js");
 const content = load("lib/content.js", { "./pricing": pricing });
+const { enquiryChoice, enquiryTopics } = load("lib/enquiries.js");
 const blocks = load("lib/blocks.js");
 const request = (body) => new Request("https://example.test/", { method: "POST", body: JSON.stringify(body) });
 
@@ -71,6 +72,39 @@ test("contact selection uses the actual plan name, including when Pro contains B
     { name: "Business", price: 9999 },
   ]).getServiceOptions();
   assert.equal(options.find((o) => o.name === "Business").label, "Business Package — from ₹19,999");
+});
+
+test("each service and the audit lead to a distinct enquiry, including with no packages", async () => {
+  const plans = await publicData([]).getServiceOptions();
+  const choose = (slug) => enquiryChoice(new URLSearchParams({ service: slug }), plans);
+  const labels = content.SERVICES.map((service) => choose(service.slug));
+  assert.deepEqual(labels, ["Business website", "Web app or dashboard", "Online store", "Website maintenance or repair"]);
+  assert.equal(choose("seo-audit"), "Technical SEO audit");
+  assert(enquiryTopics.every((item) => item.prompt && item.label.length <= 120));
+});
+
+test("exact pricing links win, unknown values never become enquiry text", async () => {
+  const options = await publicData([
+    { name: "Pro", price: 5999, service_label: "Business Website (Pro)" },
+    { name: "Business", price: 9999 },
+  ]).getServiceOptions();
+  const choose = (query) => enquiryChoice(new URLSearchParams(query), options);
+  assert.equal(choose("plan=BUSINESS&service=online-stores"), "Business Package — from ₹19,999");
+  assert.equal(choose("plan=pro"), "Business Website (Pro)");
+  assert.equal(choose("plan=gone&service=web-apps"), "Web app or dashboard");
+  for (const q of ["", "plan=Business+Website", "service=constructor", "service=bad&plan=unknown"]) {
+    assert.equal(choose(q), "Custom / Not sure");
+  }
+});
+
+test("service guides and case studies resolve to existing content", () => {
+  const { getAllPosts, getPost } = load("lib/blog.js");
+  const { projectWalkthroughs } = load("lib/project-walkthroughs.js");
+  for (const service of content.SERVICES) {
+    assert(getPost(service.planning.guide));
+    assert(getAllPosts().some((post) => post.service === service.slug));
+    for (const slug of service.planning.projects) assert(projectWalkthroughs[slug]?.length);
+  }
 });
 
 test("project with only case study text gets a page and invalid URLs are ignored", async () => {

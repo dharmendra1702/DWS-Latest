@@ -79,8 +79,18 @@ If no key is set, enquiries are still saved in the Vault — only the email is s
 
 ## 5. Public pages
 
-`/` · `/services` (+4 detail pages) · `/work` (+ case studies) · `/applications` (+ app pages) · `/pricing` · `/process` · `/about` · `/blog` (+7 articles in `lib/blog.js`) · `/contact` · `/privacy` · `/terms` · `/cookies` · custom 404.
+`/` · `/services` (+4 detail pages) · `/work` (+ case studies) · `/applications` (+ app pages) · `/pricing` · `/process` · `/about` · `/blog` (+8 articles in `lib/blog.js`) · `/contact` · `/privacy` · `/terms` · `/cookies` · custom 404.
 Copy for services, process, FAQs and fallbacks lives in `lib/content.js`.
+
+The contact form accepts `?plan=Business` or `?service=web-apps`. Exact active package names take priority over service choices. The four service slugs and `seo-audit` are defined in `lib/enquiries.js`. The general form defaults to Custom / Not sure. These choices use the existing service field. Query variants share the canonical `/contact` URL.
+
+### Review search results after release
+
+Open [the offline comparison tool](tools/search-review.html) from the local folder in a browser. It runs without a server. Keep exports outside the repository. Compare two equal windows, for example the 28 full days before and the 28 full days after deployment, excluding release day. Use the same search type, country, page and device filters for both exports.
+
+1. Export each period separately from the English Search Console Performance report and extract the CSVs.
+2. Compare two `Pages.csv` files to see which URLs changed, then compare two `Queries.csv` files to review searches. The tool expects comma-separated columns for the page or query, clicks, impressions, CTR and position. It calculates CTR from the counts. Missing rows remain unknown.
+3. Optionally enter total qualified enquiry counts from your own review for each period. Count unique, genuine project requests and exclude tests and spam. Leave unknown counts blank. No customer files, credentials or new tracking scripts are needed. These counts alone cannot attribute leads to Google.
 
 ## 6. Notes
 

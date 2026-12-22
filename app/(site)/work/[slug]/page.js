@@ -118,7 +118,8 @@ export default async function CaseStudy({ params }) {
                   )}
                 </dl>
                 {service && <Link className="link-underline mt-6 inline-block" href={`/services/${service.slug}`}>{service.heading}</Link>}
-                <Link href="/contact" className="btn btn-primary mt-7 w-full">Start a similar project <ArrowRight size={16} className="arrow" aria-hidden="true" /></Link>
+                {service && <Link className="link-underline mt-4 block" href={`/blog/${service.planning.guide}`}>Read the planning guide</Link>}
+                <Link href={service ? `/contact?service=${service.slug}` : "/contact"} className="btn btn-primary mt-7 w-full">Start a similar project <ArrowRight size={16} className="arrow" aria-hidden="true" /></Link>
               </div>
             </aside>
           </div>
@@ -137,7 +138,7 @@ export default async function CaseStudy({ params }) {
           </div>
         </section>
       )}
-      <CtaBand />
+      <CtaBand service={service?.slug} />
     </>
   );
 }
