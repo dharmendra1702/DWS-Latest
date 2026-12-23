@@ -27,6 +27,14 @@ for (const u of urls) {
   assert.equal((html.match(/<h1\b/g) || []).length, 1, route + " main heading");
   assert(!/name="robots" content="[^"]*noindex/.test(html), route + " indexing");
   assert(html.includes('property="og:image"'), route + " sharing image");
+  if (route === "/") {
+    const icons = html.match(/<link\b[^>]*\brel="icon"[^>]*>/g) || [];
+    assert(icons.some((tag) => /href="\/favicon\.ico(?:\?[^"]*)?"/.test(tag)), "Homepage ICO fallback");
+    assert(icons.some((tag) => /href="\/icon\.png(?:\?[^"]*)?"/.test(tag)), "Homepage PNG icon");
+    const ico = fs.readFileSync(path.join(root, "favicon.ico.body"));
+    const png = fs.readFileSync(path.join(root, "icon.png.body"));
+    assert(ico.includes(png), "Rebuild the favicon with the current full-size PNG");
+  }
   if (route.startsWith("/services/")) {
     const slug = route.split("/").pop();
     assert(html.includes(`href="/contact?service=${slug}"`), route + " enquiry link");
