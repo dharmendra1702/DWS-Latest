@@ -47,7 +47,7 @@ export default function Header() {
     <header className="sticky top-0 z-[95] border-b border-line bg-bg">
       <div className="container-x flex h-[4.25rem] items-center justify-between gap-3">
         <Link href="/" className="flex items-center gap-3" aria-label="DWS · Dharma Web Services home" prefetch={false}>
-          <Image src="/dws-mark.png" alt="" width={480} height={327} priority sizes="56px" className="h-9 w-auto" />
+          <Image src="/dws-mark.png" alt="" width={44} height={44} priority className="size-11" />
           <span className="font-display text-xl text-ink max-[350px]:hidden sm:hidden">DWS</span>
           <span className="hidden font-display text-[1.3rem] leading-none tracking-tight text-ink sm:block xl:text-[1.4rem]">
             Dharma Web Services
@@ -97,7 +97,7 @@ export default function Header() {
           className="fixed inset-0 z-[95] flex flex-col overflow-y-auto bg-bg"
         >
           <div className="container-x flex h-[4.25rem] shrink-0 items-center justify-between border-b border-line">
-            <Image src="/dws-mark.png" alt="Dharma Web Services" width={480} height={327} sizes="56px" className="h-9 w-auto" />
+            <Image src="/dws-mark.png" alt="Dharma Web Services" width={44} height={44} className="size-11" />
             <button
               type="button"
               onClick={() => setOpen(false)}
